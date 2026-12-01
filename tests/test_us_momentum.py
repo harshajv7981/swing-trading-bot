@@ -150,6 +150,31 @@ def test_book_sends_the_months_orders_once_and_records_them(tmp_path):
     assert us_momentum.book(broker, Data(), ["A"], datetime(2026, 11, 27, 21, 30, tzinfo=UTC), out)["skipped"]
 
 
+def test_a_late_booking_ranks_on_the_missed_month_end_and_says_so(tmp_path):
+    fake = FakeAlpaca()
+    cfg = AlpacaConfig(enabled=True, state_root=tmp_path)
+    broker = AlpacaBroker(AlpacaAPI(cfg, "kid", "sec", transport=fake), cfg.state_dir)
+    daily = closes({"A": 0.02, "B": 0.01, "C": 0.03, "SPY": 0.01, "RSP": 0.01, "SPMO": 0.01}, start="2025-09-30")
+    daily.index = list(daily.index[:-1]) + [pd.Timestamp("2026-11-30")]
+    dec = daily.iloc[[-1]].copy()
+    dec.index = [pd.Timestamp("2026-12-01")]
+    dec["A"] = 1.0  # A collapses on 1 Dec: a rank on December's data would drop it
+    daily = pd.concat([daily, dec])
+
+    class Data:
+        def daily_closes(self, symbols, start, end):
+            return daily.loc[:pd.Timestamp(end), [s for s in symbols if s in daily]]
+
+    at = datetime(2026, 12, 1, 20, 0, tzinfo=UTC)   # 15:00 ET, after the window
+    out = tmp_path / "bookings"
+    assert us_momentum.book(broker, Data(), ["A", "B", "C"], at, out, n=2, equity=100_000.0)["skipped"]
+    rec = us_momentum.book(broker, Data(), ["A", "B", "C"], at, out, n=2, equity=100_000.0, late="2026-11")
+    assert rec["month"] == "2026-11" and rec["asof"] == "2026-11-30" and rec["late"] is True
+    assert rec["picks"] == ["C", "A"]
+    with pytest.raises(ValueError):
+        us_momentum.book(broker, Data(), ["A"], at, out, late="2026-12")
+
+
 def test_bookings_track_skills_in_shadow_month_by_month(tmp_path):
     from swingbot.markets.skills import Skills
 
