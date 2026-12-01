@@ -95,6 +95,19 @@ the code, not the edge.
   way to own the idea. Twelve months cannot prove an edge. The year checks that
   the rule and the plumbing behave, not that the edge is real.
 
+## Deviations (logged after the start)
+
+- **2026-11 booked late (written 1 Dec 2026, US time).** The GitHub account
+  was locked for a billing issue from 28 Nov to 1 Dec, so every run in the
+  booking window (30 Nov after the close to 09:25 ET on 1 Dec) was refused.
+  Harsha chose to book it late rather than start at the December month-end.
+  It is ranked on 30 Nov closes as the rule says, but the market orders went
+  in late on 1 Dec ET: during the session they fill at once at intraday
+  prices, after the close at the next open; not at the 1 Dec open. The S&P
+  500 list is the one read on the late day. The booking record carries `"late": true`.
+  This is a hand fix, so the first check under "At 12 bookings" fails as
+  written; at 12 bookings that check is read as "every other month".
+
 ## Sources
 
 - [Swedroe: Is "Momentum" Faltering? Part II](https://www.etf.com/sections/index-investor-corner/swedroe-momentum-faltering-part-ii): long-run out-of-sample record, including decade-long losing periods.

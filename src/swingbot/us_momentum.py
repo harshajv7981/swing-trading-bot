@@ -295,17 +295,24 @@ def _shadow(skills, m: pd.DataFrame, members: list[str], month: str, out_dir: Pa
 
 
 def book(broker: AlpacaBroker, data, members: list[str], now: datetime, out_dir: Path, n: int = N,
-         band: float = BAND, equity: float | None = None, dry_run: bool = False, skills=None) -> dict:
-    month = booking_month(now)
+         band: float = BAND, equity: float | None = None, dry_run: bool = False, skills=None,
+         late: str | None = None) -> dict:
+    """`late` (YYYY-MM) books a month-end whose window was missed: ranked on that
+    month's last close, sent now. A deviation from the prereg; the record says so."""
+    month = late or booking_month(now)
     if month is None:
         return {"skipped": "not a booking time"}
+    end = US.local(now).date()
+    if late:
+        end = _prev_session((pd.Period(late, "M") + 1).start_time.date())
+        if end >= US.local(now).date():
+            raise ValueError(f"--late {late}: that month-end hasn't passed yet; nothing was sent")
     path = Path(out_dir) / f"{month}.json"
     if path.exists():
         return {"skipped": "already booked", "month": month}
     broker.sync()
     held = {p.symbol: p.qty for p in broker.positions()}
     symbols = sorted(set(members) | set(held) | set(BENCH))
-    end = US.local(now).date()
     daily = data.daily_closes(symbols, end - timedelta(days=440), end)
     m = month_ends(daily)
     if m.empty or f"{m.index[-1]:%Y-%m}" != month:
@@ -324,7 +331,7 @@ def book(broker: AlpacaBroker, data, members: list[str], now: datetime, out_dir:
            "signal": signal, "equity": equity, "held_before": held, "universe_size": len(members),
            "long_market_value": long_value,
            "bench": {b: prices.get(b) for b in BENCH}, "reconcile": broker.reconcile(),
-           "notes": list(getattr(data, "notes", [])), "dry_run": dry_run, "orders": [],
+           "notes": list(getattr(data, "notes", [])), "dry_run": dry_run, "late": bool(late), "orders": [],
            "shadow": _shadow(skills, m, members, month, out_dir, not dry_run) if skills is not None else {}}
     for o in intents:
         r = o.to_record()
@@ -409,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("book")
     p.add_argument("--members", type=Path)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--late", metavar="YYYY-MM", help="book a missed month-end after its window (a logged deviation)")
     p.add_argument("--broker-config", type=Path)
     p = sub.add_parser("report")
     p.add_argument("--broker-config", type=Path)
@@ -442,13 +450,14 @@ def _run(args) -> int:
     if args.cmd == "report":
         print(bookings_report(out))
         return 0
-    if booking_month(now) is None:
+    if args.late is None and booking_month(now) is None:
         print("not a booking time (the last NYSE session after the close, until 09:25 ET the next session)")
         return 0
     broker = AlpacaBroker(AlpacaAPI.from_env(cfg))
     members = _members(args.members, cfg.state_dir / STRATEGY / "universe", now.date())
     from .markets.skills import Skills
-    rec = book(broker, AlpacaData.from_env(), members, now, out, dry_run=args.dry_run, skills=Skills(cfg.state_root))
+    rec = book(broker, AlpacaData.from_env(), members, now, out, dry_run=args.dry_run, skills=Skills(cfg.state_root),
+               late=args.late)
     print(json.dumps({k: rec.get(k) for k in ("month", "skipped", "picks", "equity", "reconcile", "notes")}, indent=1))
     for o in rec.get("orders", []):
         print(f"{o['side']:4} {o['qty']:>6} {o['symbol']:6} {o.get('status', 'dry-run')}")

@@ -23,6 +23,9 @@ on:
         type: choice
         default: replay
         options: [replay, dry-run, book, report, check, smoke-quiet, smoke-fill]
+      late_month:
+        description: "dry-run/book only: a missed month-end to book late, YYYY-MM (a logged deviation)"
+        required: false
 
 permissions:
   contents: write
@@ -38,6 +41,7 @@ jobs:
     env:
       SWINGBOT_ALPACA_KEY_ID: ${{ secrets.SWINGBOT_ALPACA_KEY_ID }}
       SWINGBOT_ALPACA_SECRET_KEY: ${{ secrets.SWINGBOT_ALPACA_SECRET_KEY }}
+      LATE: ${{ github.event.inputs.late_month }}
       TASK: ${{ github.event.inputs.task || (github.event.schedule == '45 15 * * 1-5' && 'smoke-fill') || 'book' }}
     steps:
       - uses: actions/checkout@v4
@@ -62,8 +66,8 @@ jobs:
           set -o pipefail
           case "$TASK" in
             replay)  swingbot-us-momentum replay --first 2025-10 --last 2026-09 ;;
-            dry-run) swingbot-us-momentum book --dry-run ;;
-            book)    swingbot-us-momentum book && swingbot-markets memory update --market us ;;
+            dry-run) swingbot-us-momentum book --dry-run ${LATE:+--late "$LATE"} ;;
+            book)    swingbot-us-momentum book ${LATE:+--late "$LATE"} && swingbot-markets memory update --market us ;;
             report)  swingbot-us-momentum report && swingbot-markets memory show --market us ;;
             check)   swingbot-markets alpaca-check ;;
             smoke-quiet) swingbot-markets alpaca-smoke --phase quiet ;;
