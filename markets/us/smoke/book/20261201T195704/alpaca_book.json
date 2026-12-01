@@ -1,0 +1,29 @@
+{
+ "fills": [],
+ "fills_seen": [],
+ "orders": {
+  "us-smoke-20261201T195704-f1": {
+   "broker_order_id": "d7fbe0bf-0254-46f6-839f-11e78d6bd812",
+   "filled_qty": 1,
+   "intent": {
+    "client_order_id": "us-smoke-20261201T195704-f1",
+    "created_utc": "2026-12-01T19:57:04.612698Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 1,
+    "side": "buy",
+    "stop_price": null,
+    "strategy": "smoke",
+    "strategy_version": "",
+    "symbol": "SPY",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:57:06.323187Z"
+  }
+ }
+}
