@@ -1,0 +1,407 @@
+{
+ "start": "2026-10-30",
+ "capital": 1000000.0,
+ "cost_side": 0.002,
+ "months": [
+  {
+   "date": "2026-10-30",
+   "value": 1000000.0,
+   "costs": 1977.68372,
+   "cash": 9180.45627999978,
+   "turnover": 0.49442093,
+   "holdings": {
+    "RAYMOND": {
+     "shares": 45.0,
+     "price": 1100.2
+    },
+    "SHILPAMED": {
+     "shares": 52.0,
+     "price": 955.6
+    },
+    "FCL": {
+     "shares": 1031.0,
+     "price": 48.39
+    },
+    "AVALON": {
+     "shares": 24.0,
+     "price": 2050.3
+    },
+    "AEGISLOG": {
+     "shares": 45.0,
+     "price": 1096.7
+    },
+    "TFCILTD": {
+     "shares": 315.0,
+     "price": 157.92
+    },
+    "SHREEJISPG": {
+     "shares": 59.0,
+     "price": 843.3
+    },
+    "REDINGTON": {
+     "shares": 152.0,
+     "price": 326.95
+    },
+    "SYRMA": {
+     "shares": 30.0,
+     "price": 1625.3
+    },
+    "SANSERA": {
+     "shares": 12.0,
+     "price": 4111.6
+    },
+    "CARTRADE": {
+     "shares": 22.0,
+     "price": 2189.8
+    },
+    "SKYGOLD": {
+     "shares": 56.0,
+     "price": 883.2
+    },
+    "WELSPUNLIV": {
+     "shares": 227.0,
+     "price": 219.08
+    },
+    "LLOYDSENGG": {
+     "shares": 600.0,
+     "price": 83.12
+    },
+    "RAIN": {
+     "shares": 257.0,
+     "price": 194.13
+    },
+    "GLAND": {
+     "shares": 16.0,
+     "price": 3095.9
+    },
+    "CPPLUS": {
+     "shares": 13.0,
+     "price": 3811.5
+    },
+    "PARAS": {
+     "shares": 39.0,
+     "price": 1249.7
+    },
+    "RRKABEL": {
+     "shares": 24.0,
+     "price": 2055.7
+    },
+    "SHANTIGOLD": {
+     "shares": 168.0,
+     "price": 295.3
+    }
+   },
+   "picks": [
+    "RAYMOND",
+    "SHILPAMED",
+    "FCL",
+    "AVALON",
+    "AEGISLOG",
+    "TFCILTD",
+    "SHREEJISPG",
+    "REDINGTON",
+    "SYRMA",
+    "SANSERA",
+    "CARTRADE",
+    "SKYGOLD",
+    "WELSPUNLIV",
+    "LLOYDSENGG",
+    "RAIN",
+    "GLAND",
+    "CPPLUS",
+    "PARAS",
+    "RRKABEL",
+    "SHANTIGOLD"
+   ],
+   "bucket_size": 150,
+   "orders": [
+    {
+     "symbol": "AEGISLOG",
+     "side": "buy",
+     "shares": 45.0,
+     "price": 1096.7
+    },
+    {
+     "symbol": "AVALON",
+     "side": "buy",
+     "shares": 24.0,
+     "price": 2050.3
+    },
+    {
+     "symbol": "CARTRADE",
+     "side": "buy",
+     "shares": 22.0,
+     "price": 2189.8
+    },
+    {
+     "symbol": "CPPLUS",
+     "side": "buy",
+     "shares": 13.0,
+     "price": 3811.5
+    },
+    {
+     "symbol": "FCL",
+     "side": "buy",
+     "shares": 1031.0,
+     "price": 48.39
+    },
+    {
+     "symbol": "GLAND",
+     "side": "buy",
+     "shares": 16.0,
+     "price": 3095.9
+    },
+    {
+     "symbol": "LLOYDSENGG",
+     "side": "buy",
+     "shares": 600.0,
+     "price": 83.12
+    },
+    {
+     "symbol": "PARAS",
+     "side": "buy",
+     "shares": 39.0,
+     "price": 1249.7
+    },
+    {
+     "symbol": "RAIN",
+     "side": "buy",
+     "shares": 257.0,
+     "price": 194.13
+    },
+    {
+     "symbol": "RAYMOND",
+     "side": "buy",
+     "shares": 45.0,
+     "price": 1100.2
+    },
+    {
+     "symbol": "REDINGTON",
+     "side": "buy",
+     "shares": 152.0,
+     "price": 326.95
+    },
+    {
+     "symbol": "RRKABEL",
+     "side": "buy",
+     "shares": 24.0,
+     "price": 2055.7
+    },
+    {
+     "symbol": "SANSERA",
+     "side": "buy",
+     "shares": 12.0,
+     "price": 4111.6
+    },
+    {
+     "symbol": "SHANTIGOLD",
+     "side": "buy",
+     "shares": 168.0,
+     "price": 295.3
+    },
+    {
+     "symbol": "SHILPAMED",
+     "side": "buy",
+     "shares": 52.0,
+     "price": 955.6
+    },
+    {
+     "symbol": "SHREEJISPG",
+     "side": "buy",
+     "shares": 59.0,
+     "price": 843.3
+    },
+    {
+     "symbol": "SKYGOLD",
+     "side": "buy",
+     "shares": 56.0,
+     "price": 883.2
+    },
+    {
+     "symbol": "SYRMA",
+     "side": "buy",
+     "shares": 30.0,
+     "price": 1625.3
+    },
+    {
+     "symbol": "TFCILTD",
+     "side": "buy",
+     "shares": 315.0,
+     "price": 157.92
+    },
+    {
+     "symbol": "WELSPUNLIV",
+     "side": "buy",
+     "shares": 227.0,
+     "price": 219.08
+    }
+   ],
+   "notes": [],
+   "indexes": {
+    "Nifty Midcap 150": 20592.75,
+    "Nifty Midcap150 Momentum 50": 56812.1,
+    "Gold ETF (GOLDBEES)": 115.23
+   },
+   "ew": {
+    "level": 0.998,
+    "names": [
+     "ADANIGREEN",
+     "MOTHERSON",
+     "MUTHOOTFIN",
+     "NATIONALUM",
+     "CANBK",
+     "NAUKRI",
+     "BANKBARODA",
+     "INDUSTOWER",
+     "TFCILTD",
+     "SYRMA",
+     "SONACOMS",
+     "RECLTD",
+     "LTM",
+     "TDPOWERSYS",
+     "DMART",
+     "REDINGTON",
+     "BANDHANBNK",
+     "TORNTPHARM",
+     "BAJAJFINSV",
+     "LODHA",
+     "INDUSINDBK",
+     "LICHSGFIN",
+     "HDFCLIFE",
+     "WOCKPHARMA",
+     "HINDPETRO",
+     "ASIANPAINT",
+     "LUPIN",
+     "PNB",
+     "NYKAA",
+     "ABB",
+     "ZYDUSLIFE",
+     "BPCL",
+     "AUBANK",
+     "INDHOTEL",
+     "MAZDOCK",
+     "TATAPOWER",
+     "YESBANK",
+     "AUROPHARMA",
+     "HYUNDAI",
+     "WAAREEENER",
+     "APLAPOLLO",
+     "BOSCHLTD",
+     "BRITANNIA",
+     "MANAPPURAM",
+     "AZAD",
+     "ZEEL",
+     "IDFCFIRSTB",
+     "MARICO",
+     "ANGELONE",
+     "NMDC",
+     "MRPL",
+     "GAIL",
+     "ENRIN",
+     "TATACONSUM",
+     "CDSL",
+     "BDL",
+     "CIPLA",
+     "LTF",
+     "RADICO",
+     "GLENMARK",
+     "GLAND",
+     "ICICIGI",
+     "AEGISLOG",
+     "RBLBANK",
+     "GESHIP",
+     "MPHASIS",
+     "COCHINSHIP",
+     "RAYMOND",
+     "NEULANDLAB",
+     "FORCEMOT",
+     "MAHABANK",
+     "IIFL",
+     "GODREJCP",
+     "UPL",
+     "FORTIS",
+     "BIOCON",
+     "MFSL",
+     "PARAS",
+     "IOC",
+     "AMBER",
+     "PIDILITIND",
+     "ACUTAAS",
+     "ABCAPITAL",
+     "GMRAIRPORT",
+     "NAVINFLUOR",
+     "NAM-INDIA",
+     "MANKIND",
+     "VMM",
+     "FCL",
+     "UJJIVANSFB",
+     "PFOCUS",
+     "CPPLUS",
+     "RRKABEL",
+     "INDIANB",
+     "SKYGOLD",
+     "PREMIERENE",
+     "FINCABLES",
+     "JINDALSTEL",
+     "GRSE",
+     "SIEMENS",
+     "GODREJPROP",
+     "UNITDSPR",
+     "URBANCO",
+     "SANSERA",
+     "AMBUJACEM",
+     "PNBHOUSING",
+     "BANKINDIA",
+     "PATANJALI",
+     "DELHIVERY",
+     "JSWENERGY",
+     "JSWINFRA",
+     "ANANTRAJ",
+     "WABAG",
+     "ENGINERSIN",
+     "KIRLOSENG",
+     "SBICARD",
+     "OIL",
+     "CARTRADE",
+     "ASTERDM",
+     "MOTILALOFS",
+     "AVALON",
+     "HAVELLS",
+     "EXIDEIND",
+     "SHILPAMED",
+     "BALRAMCHIN",
+     "TATSILV",
+     "CGCL",
+     "CAMS",
+     "PAISALO",
+     "KPITTECH",
+     "RVNL",
+     "RAIN",
+     "PHOENIXLTD",
+     "GRAPHITE",
+     "BLUESTARCO",
+     "SAMMAANCAP",
+     "HBLENGINE",
+     "TATAELXSI",
+     "360ONE",
+     "BELRISE",
+     "LLOYDSENGG",
+     "SHREEJISPG",
+     "JYOTICNC",
+     "VOLTAS",
+     "INOXWIND",
+     "WELSPUNLIV",
+     "SHANTIGOLD",
+     "TIINDIA",
+     "M&MFIN",
+     "KTKBANK"
+    ]
+   },
+   "shortfall": {
+    "open": -0.0025763674689095466,
+    "typical": 0.0029796540638628044,
+    "value": 988841.86
+   }
+  }
+ ]
+}
