@@ -1,0 +1,70 @@
+# NSE mid-cap momentum paper trial (docs/research/momentum-paper-trial.md), nightly:
+# book any completed month-end eod2_data now covers, write the report, scorecard and
+# adviser brief, and update the NSE memory. Paper only; no broker, no secrets.
+#
+# The trial's state lives on the nse-state branch, because a runner keeps nothing
+# between runs. The repo is public, so that branch is too: the paper ledger, report,
+# scorecard, adviser briefs (paper picks; the cap they quote is already public in
+# config/real_money.toml) and NSE memory. Real holdings (data/state/real_position.json)
+# never go here: `swingbot-real check` and the reminders stay on the Mac
+# (scripts/mac_nightly.sh), which pulls this branch first.
+name: NSE momentum (paper)
+
+on:
+  schedule:
+    - cron: "30 14 * * *"   # 20:00 IST; GitHub may start it some minutes late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nse-momentum
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STATE_PATHS: data/state/momentum_trial.json data/state/markets/nse runs/momentum-trial/report.md runs/momentum-trial/scorecard.html runs/momentum-trial/brief-*.md
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -e .
+      - name: eod2 daily closes
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/BennyThadikaran/eod2_data data/raw/eod2_data
+          git -C data/raw/eod2_data sparse-checkout set daily
+      - name: Load the nse-state branch
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q --depth=1 origin nse-state:refs/remotes/origin/nse-state; then
+            git archive origin/nse-state | tar -x
+          fi
+      - name: Book and update memory
+        run: |
+          set -o pipefail
+          swingbot-momentum update --data data/raw/eod2_data/daily --pull 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          swingbot-markets memory update --market nse 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the nse state
+        if: always()
+        run: |
+          if git rev-parse -q --verify origin/nse-state >/dev/null; then
+            git worktree add -q /tmp/state origin/nse-state
+          else
+            git worktree add -q --orphan -b nse-state /tmp/state
+          fi
+          for p in $STATE_PATHS; do
+            [[ -e $p ]] || continue
+            mkdir -p "/tmp/state/$(dirname "$p")"
+            rsync -a --delete "$p" "/tmp/state/$(dirname "$p")/"
+          done
+          cd /tmp/state
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "nse-m6 nightly $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin HEAD:nse-state
