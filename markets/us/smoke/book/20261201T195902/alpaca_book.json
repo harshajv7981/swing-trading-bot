@@ -1,0 +1,84 @@
+{
+ "fills": [
+  {
+   "at_utc": "2026-12-01T19:59:03.492072Z",
+   "broker_order_id": "216dea2e-418a-49f9-b8a7-4844412a3af2",
+   "client_order_id": "us-smoke-20261201T195902-f1",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145903492::58e65715-1669-4cc0-808c-b1b3bdf8c640",
+   "kind": "fill",
+   "market": "us",
+   "price": 739.17,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "SPY"
+  },
+  {
+   "at_utc": "2026-12-01T19:59:06.789713Z",
+   "broker_order_id": "9f1d6956-b8bf-4807-a470-c486b552cf49",
+   "client_order_id": "us-smoke-20261201T195902-f2",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145906789::48ab625a-505c-4195-b1f6-dbfb2211dfce",
+   "kind": "fill",
+   "market": "us",
+   "price": 739.16,
+   "qty": 1,
+   "side": "sell",
+   "symbol": "SPY"
+  }
+ ],
+ "fills_seen": [
+  "20261201145903492::58e65715-1669-4cc0-808c-b1b3bdf8c640",
+  "20261201145906789::48ab625a-505c-4195-b1f6-dbfb2211dfce"
+ ],
+ "orders": {
+  "us-smoke-20261201T195902-f1": {
+   "broker_order_id": "216dea2e-418a-49f9-b8a7-4844412a3af2",
+   "filled_qty": 1,
+   "intent": {
+    "client_order_id": "us-smoke-20261201T195902-f1",
+    "created_utc": "2026-12-01T19:59:02.456074Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 1,
+    "side": "buy",
+    "stop_price": null,
+    "strategy": "smoke",
+    "strategy_version": "",
+    "symbol": "SPY",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:59:03.493244Z"
+  },
+  "us-smoke-20261201T195902-f2": {
+   "broker_order_id": "9f1d6956-b8bf-4807-a470-c486b552cf49",
+   "filled_qty": 1,
+   "intent": {
+    "client_order_id": "us-smoke-20261201T195902-f2",
+    "created_utc": "2026-12-01T19:59:02.456074Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 1,
+    "side": "sell",
+    "stop_price": null,
+    "strategy": "smoke",
+    "strategy_version": "",
+    "symbol": "SPY",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:59:06.790983Z"
+  }
+ }
+}
