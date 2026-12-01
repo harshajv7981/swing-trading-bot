@@ -1,0 +1,86 @@
+# Weekly TradingAgents paper tests (the tradingagents-weekly and trading-agents skills),
+# played by headless Claude Code on Harsha's plan: no API key, no orders. Replaces the
+# Mac LaunchAgent com.swingbot.agents-weekly (runs/agents-trial/weekly.sh, skill engine).
+#
+# Needs one repository secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`).
+#
+# The decision logs, briefs and reports live on the agents-state branch, because a
+# runner keeps nothing between runs. The repo is public, so that branch is too: paper
+# ratings, GDELT headlines and eod2 closes only. NSE filings are never fetched here
+# (accept_nse_terms = false) and must never be added: NSE's terms forbid sharing them.
+name: Agents weekly (paper)
+
+on:
+  schedule:
+    - cron: "45 10 * * 5"   # Fridays 16:15 IST; GitHub may start it some minutes late
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run: only `swingbot-agents pending`, no decisions"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: read             # swingbot-refresh pulls the nightly news artifact with gh
+
+concurrency:
+  group: agents-weekly
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      STATE_PATHS: data/state/agents_trial runs/trading-agents runs/agents-trial/briefs runs/agents-trial/report.md runs/agents-trial/report-skill.md
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -e ".[data]" && npm install -g -s @anthropic-ai/claude-code
+      - name: eod2 daily closes (the mid-cap brief and scoring read them)
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/BennyThadikaran/eod2_data data/raw/eod2_data
+          git -C data/raw/eod2_data sparse-checkout set daily
+      - name: Load the agents-state branch
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q --depth=1 origin agents-state:refs/remotes/origin/agents-state; then
+            git archive origin/agents-state | tar -x
+          fi
+      - name: Run the tests
+        run: |
+          set -o pipefail
+          if [[ "${{ inputs.dry }}" == true ]]; then
+            prompt="Run the shell command 'swingbot-agents pending' exactly as written (no cd, no other flags) and print its output. Do nothing else. Do not record any decision."
+          else
+            prompt="Run this week's TradingAgents paper tests. First the mid-cap test: follow the tradingagents-weekly skill (.claude/skills/tradingagents-weekly/SKILL.md) for all 20 stocks. Then the large-cap test: if .claude/skills/trading-agents/SKILL.md exists, follow it for its watchlist; if it doesn't exist, skip it. Follow each skill's rules exactly. Paper only: never place or suggest a real order. You are already in the repo: run the swingbot commands exactly as the skills write them, with no cd prefix. End with a short summary of the ratings recorded."
+          fi
+          claude -p "$prompt" --model sonnet \
+            --permission-mode dontAsk \
+            --allowedTools "Bash(swingbot-agents:*)" "Bash(swingbot-agent-calls:*)" "Bash(swingbot-data:*)" \
+              "Bash(swingbot-refresh:*)" "Bash(swingbot-risk mood:*)" Read "Edit(runs/agents-trial/**)" "Edit(runs/trading-agents/**)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the agents state
+        if: always()
+        run: |
+          if git rev-parse -q --verify origin/agents-state >/dev/null; then
+            git worktree add -q /tmp/state origin/agents-state
+          else
+            git worktree add -q --orphan -b agents-state /tmp/state
+          fi
+          for p in $STATE_PATHS; do
+            [[ -e $p ]] || continue
+            mkdir -p "/tmp/state/$(dirname "$p")"
+            rsync -a --delete "$p" "/tmp/state/$(dirname "$p")/"
+          done
+          cd /tmp/state
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "agents weekly ${{ inputs.dry == true && 'dry' || 'run' }} $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin HEAD:agents-state
