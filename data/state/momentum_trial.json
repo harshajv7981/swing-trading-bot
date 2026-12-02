@@ -402,6 +402,468 @@
     "typical": 0.0029796540638628044,
     "value": 988841.86
    }
+  },
+  {
+   "date": "2026-11-30",
+   "value": 1039509.9562799998,
+   "costs": 1498.7449199999999,
+   "cash": 13086.771359999866,
+   "turnover": 0.3604450613834,
+   "holdings": {
+    "RATNAVEER": {
+     "shares": 133.0,
+     "price": 388.1
+    },
+    "TFCILTD": {
+     "shares": 297.0,
+     "price": 174.52
+    },
+    "RAYMOND": {
+     "shares": 40.0,
+     "price": 1279.5
+    },
+    "SHREEJISPG": {
+     "shares": 56.0,
+     "price": 922.55
+    },
+    "SKYGOLD": {
+     "shares": 59.0,
+     "price": 872.4
+    },
+    "SBC": {
+     "shares": 739.0,
+     "price": 70.1
+    },
+    "WELSPUNLIV": {
+     "shares": 180.0,
+     "price": 286.78
+    },
+    "PVRINOX": {
+     "shares": 31.0,
+     "price": 1645.1
+    },
+    "PARAS": {
+     "shares": 37.0,
+     "price": 1399.9
+    },
+    "SYRMA": {
+     "shares": 32.0,
+     "price": 1610.9
+    },
+    "SONACOMS": {
+     "shares": 56.0,
+     "price": 918.9
+    },
+    "AEGISLOG": {
+     "shares": 40.0,
+     "price": 1286.5
+    },
+    "REDINGTON": {
+     "shares": 158.0,
+     "price": 326.55
+    },
+    "SANSERA": {
+     "shares": 10.0,
+     "price": 4871.1
+    },
+    "GLAND": {
+     "shares": 14.0,
+     "price": 3468.8
+    },
+    "AVALON": {
+     "shares": 26.0,
+     "price": 1981.4
+    },
+    "SAILIFE": {
+     "shares": 28.0,
+     "price": 1827.6
+    },
+    "AEROFLEX": {
+     "shares": 105.0,
+     "price": 489.65
+    },
+    "NYKAA": {
+     "shares": 143.0,
+     "price": 361.95
+    },
+    "CPPLUS": {
+     "shares": 12.0,
+     "price": 4312.0
+    }
+   },
+   "picks": [
+    "RATNAVEER",
+    "TFCILTD",
+    "RAYMOND",
+    "SHREEJISPG",
+    "SKYGOLD",
+    "SBC",
+    "WELSPUNLIV",
+    "PVRINOX",
+    "PARAS",
+    "SYRMA",
+    "SONACOMS",
+    "AEGISLOG",
+    "REDINGTON",
+    "SANSERA",
+    "GLAND",
+    "AVALON",
+    "SAILIFE",
+    "AEROFLEX",
+    "NYKAA",
+    "CPPLUS"
+   ],
+   "bucket_size": 150,
+   "orders": [
+    {
+     "symbol": "AEGISLOG",
+     "side": "sell",
+     "shares": 5.0,
+     "price": 1286.5
+    },
+    {
+     "symbol": "AEROFLEX",
+     "side": "buy",
+     "shares": 105.0,
+     "price": 489.65
+    },
+    {
+     "symbol": "AVALON",
+     "side": "buy",
+     "shares": 2.0,
+     "price": 1981.4
+    },
+    {
+     "symbol": "CARTRADE",
+     "side": "sell",
+     "shares": 22.0,
+     "price": 2536.2
+    },
+    {
+     "symbol": "CPPLUS",
+     "side": "sell",
+     "shares": 1.0,
+     "price": 4312.0
+    },
+    {
+     "symbol": "FCL",
+     "side": "sell",
+     "shares": 1031.0,
+     "price": 47.89
+    },
+    {
+     "symbol": "GLAND",
+     "side": "sell",
+     "shares": 2.0,
+     "price": 3468.8
+    },
+    {
+     "symbol": "LLOYDSENGG",
+     "side": "sell",
+     "shares": 600.0,
+     "price": 80.37
+    },
+    {
+     "symbol": "NYKAA",
+     "side": "buy",
+     "shares": 143.0,
+     "price": 361.95
+    },
+    {
+     "symbol": "PARAS",
+     "side": "sell",
+     "shares": 2.0,
+     "price": 1399.9
+    },
+    {
+     "symbol": "PVRINOX",
+     "side": "buy",
+     "shares": 31.0,
+     "price": 1645.1
+    },
+    {
+     "symbol": "RAIN",
+     "side": "sell",
+     "shares": 257.0,
+     "price": 165.9
+    },
+    {
+     "symbol": "RATNAVEER",
+     "side": "buy",
+     "shares": 133.0,
+     "price": 388.1
+    },
+    {
+     "symbol": "RAYMOND",
+     "side": "sell",
+     "shares": 5.0,
+     "price": 1279.5
+    },
+    {
+     "symbol": "REDINGTON",
+     "side": "buy",
+     "shares": 6.0,
+     "price": 326.55
+    },
+    {
+     "symbol": "RRKABEL",
+     "side": "sell",
+     "shares": 24.0,
+     "price": 1795.1
+    },
+    {
+     "symbol": "SAILIFE",
+     "side": "buy",
+     "shares": 28.0,
+     "price": 1827.6
+    },
+    {
+     "symbol": "SANSERA",
+     "side": "sell",
+     "shares": 2.0,
+     "price": 4871.1
+    },
+    {
+     "symbol": "SBC",
+     "side": "buy",
+     "shares": 739.0,
+     "price": 70.1
+    },
+    {
+     "symbol": "SHANTIGOLD",
+     "side": "sell",
+     "shares": 168.0,
+     "price": 213.95
+    },
+    {
+     "symbol": "SHILPAMED",
+     "side": "sell",
+     "shares": 52.0,
+     "price": 890.85
+    },
+    {
+     "symbol": "SHREEJISPG",
+     "side": "sell",
+     "shares": 3.0,
+     "price": 922.55
+    },
+    {
+     "symbol": "SKYGOLD",
+     "side": "buy",
+     "shares": 3.0,
+     "price": 872.4
+    },
+    {
+     "symbol": "SONACOMS",
+     "side": "buy",
+     "shares": 56.0,
+     "price": 918.9
+    },
+    {
+     "symbol": "SYRMA",
+     "side": "buy",
+     "shares": 2.0,
+     "price": 1610.9
+    },
+    {
+     "symbol": "TFCILTD",
+     "side": "sell",
+     "shares": 18.0,
+     "price": 174.52
+    },
+    {
+     "symbol": "WELSPUNLIV",
+     "side": "sell",
+     "shares": 47.0,
+     "price": 286.78
+    }
+   ],
+   "notes": [
+    "booked from NSE bhavcopies for the sessions after eod2_data's last day (2026-11-13): a logged deviation from the trial's one data source"
+   ],
+   "indexes": {
+    "Gold ETF (GOLDBEES)": 102.42
+   },
+   "ew": {
+    "level": 1.0830212938425228,
+    "names": [
+     "BANKBARODA",
+     "NESTLEIND",
+     "SYRMA",
+     "MUTHOOTFIN",
+     "MOTHERSON",
+     "NATIONALUM",
+     "SBILIFE",
+     "OLAELEC",
+     "HDFCAMC",
+     "BANDHANBNK",
+     "TFCILTD",
+     "AUBANK",
+     "SONACOMS",
+     "KEI",
+     "AUROPHARMA",
+     "WOCKPHARMA",
+     "ANGELONE",
+     "NAUKRI",
+     "TATAPOWER",
+     "ZYDUSLIFE",
+     "LICHSGFIN",
+     "IDFCFIRSTB",
+     "LODHA",
+     "ASIANPAINT",
+     "DATAPATTNS",
+     "LTM",
+     "CIPLA",
+     "TORNTPHARM",
+     "HDFCLIFE",
+     "HINDPETRO",
+     "DMART",
+     "WAAREEENER",
+     "BAJAJFINSV",
+     "INDUSTOWER",
+     "ABB",
+     "CDSL",
+     "CGCL",
+     "RECLTD",
+     "RBLBANK",
+     "IFCI",
+     "TATACONSUM",
+     "REDINGTON",
+     "MARICO",
+     "NYKAA",
+     "ENRIN",
+     "MANAPPURAM",
+     "IIFL",
+     "LUPIN",
+     "RATNAVEER",
+     "APLAPOLLO",
+     "HYUNDAI",
+     "RADICO",
+     "MPHASIS",
+     "AZAD",
+     "MAZDOCK",
+     "GAIL",
+     "MAHABANK",
+     "BPCL",
+     "BRITANNIA",
+     "GLENMARK",
+     "RAYMOND",
+     "IOC",
+     "PATANJALI",
+     "UPL",
+     "ACUTAAS",
+     "PFOCUS",
+     "MFSL",
+     "NAVINFLUOR",
+     "BOSCHLTD",
+     "MANKIND",
+     "FORCEMOT",
+     "NAM-INDIA",
+     "COCHINSHIP",
+     "AEGISLOG",
+     "GODREJPROP",
+     "LTF",
+     "GMRAIRPORT",
+     "ZEEL",
+     "GESHIP",
+     "MRPL",
+     "NMDC",
+     "INDIANB",
+     "ICICIGI",
+     "BIOCON",
+     "SKYGOLD",
+     "BANKINDIA",
+     "NEULANDLAB",
+     "ABCAPITAL",
+     "GLAND",
+     "FORTIS",
+     "BDL",
+     "MOTILALOFS",
+     "AMBER",
+     "UJJIVANSFB",
+     "PIDILITIND",
+     "DELHIVERY",
+     "JINDALSTEL",
+     "RRKABEL",
+     "PVRINOX",
+     "FCL",
+     "GODREJCP",
+     "CAMS",
+     "PHOENIXLTD",
+     "HSCL",
+     "SANSERA",
+     "KARURVYSYA",
+     "HBLENGINE",
+     "ENGINERSIN",
+     "PREMIERENE",
+     "WELSPUNLIV",
+     "FINCABLES",
+     "JSWENERGY",
+     "HAVELLS",
+     "CPPLUS",
+     "CARTRADE",
+     "RVNL",
+     "AMBUJACEM",
+     "URBANCO",
+     "PARAS",
+     "SAILIFE",
+     "JSWINFRA",
+     "UNITDSPR",
+     "OIL",
+     "SBC",
+     "ANANTRAJ",
+     "KIRLOSENG",
+     "SIEMENS",
+     "TATSILV",
+     "PRESTIGE",
+     "PNBHOUSING",
+     "360ONE",
+     "WABAG",
+     "GRSE",
+     "AEROFLEX",
+     "ASTERDM",
+     "TIINDIA",
+     "GRANULES",
+     "VMM",
+     "BLUESTARCO",
+     "TATAELXSI",
+     "AVALON",
+     "INOXWIND",
+     "VOLTAS",
+     "COLPAL",
+     "SHREEJISPG",
+     "LGEINDIA",
+     "NHPC",
+     "KPITTECH",
+     "GRAPHITE",
+     "UNOMINDA"
+    ]
+   },
+   "source": "eod2_data + bhavcopy",
+   "shadow": {
+    "nse-momentum@v2": [
+     "AEROFLEX",
+     "SKYGOLD",
+     "SHREEJISPG",
+     "SBC",
+     "CPPLUS",
+     "SANSERA",
+     "RATNAVEER",
+     "RAYMOND",
+     "ACUTAAS",
+     "TFCILTD",
+     "AVALON",
+     "SYRMA",
+     "FCL",
+     "SAILIFE",
+     "GLAND",
+     "PARAS",
+     "SONACOMS",
+     "PFOCUS",
+     "KIRLOSENG",
+     "WOCKPHARMA"
+    ]
+   }
   }
  ]
 }
