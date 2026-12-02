@@ -9,7 +9,7 @@ forward on paper with no model calls:
 * Hold the 20 of those with the best return from 6 month-ends back to 1
   month-end back, equal weight, until the next month's last session.
 
-    swingbot-momentum update --data data/raw/eod2_data/daily [--pull]
+    swingbot-momentum update --data data/raw/eod2_data/daily [--pull] [--bhavcopy data/raw/bhavcopy]
     swingbot-momentum report
     swingbot-momentum scorecard [--open]   # HTML scorecard (src/swingbot/scorecard.py)
 
@@ -145,11 +145,13 @@ class Closes:
 
     The ranking uses EQ only, as the study did. A stock moved to the BE series
     (trade-for-trade) can still be sold, so holdings are priced from whatever
-    series traded that day, jump-adjusted the same way.
+    series traded that day, jump-adjusted the same way. `extra` (bhavcopy rows)
+    fills the days after the file's last one, as in `load`.
     """
 
-    def __init__(self, data: Path):
+    def __init__(self, data: Path, extra: pd.DataFrame | None = None):
         self.data, self.cache = data, {}
+        self.extra = dict(tuple(extra.groupby("Symbol"))) if extra is not None and len(extra) else {}
 
     def series(self, sym: str) -> pd.Series:
         if sym not in self.cache:
@@ -158,6 +160,12 @@ class Closes:
             if p.exists():
                 df = pd.read_csv(p, usecols=["Date", "Close"], parse_dates=["Date"], index_col="Date")
                 s = df["Close"].astype(float)
+                add = self.extra.get(sym.upper())
+                if add is not None and len(s):
+                    add = add[add["Date"] > s.index.max()]
+                    # one close a day: EQ when a stock traded in two series
+                    add = add.sort_values("Series", key=lambda x: x != "EQ").drop_duplicates("Date")
+                    s = pd.concat([s, add.set_index("Date")["Close"].astype(float)])
                 s = adjust_jumps(s[~s.index.duplicated()].sort_index().dropna())
             self.cache[sym] = s
         return self.cache[sym]
@@ -246,15 +254,21 @@ def _ew(prices: Closes, prev: dict | None, bucket: list[str], asof: pd.Timestamp
     return {"level": prev["ew"]["level"] * (1 + gross - 2 * COST_SIDE * turn), "names": bucket}
 
 
-def index_closes(data: Path, asof: pd.Timestamp) -> dict[str, float]:
+def index_closes(data: Path, asof: pd.Timestamp, extra: pd.DataFrame | None = None) -> dict[str, float]:
+    """Each benchmark's close on `asof` itself. One the data lacks that day is left out, and
+    `update` fills it in once the data reaches it (bhavcopies carry GOLDBEES, not the indexes)."""
     out = {}
     for name, stem in INDEXES.items():
         p = data / f"{stem}.csv"
         if p.exists():
-            s = pd.read_csv(p, usecols=["Date", "Close"], parse_dates=["Date"], index_col="Date")["Close"]
-            s = s[s.index <= asof].dropna()
-            if not s.empty:
-                out[name] = float(s.iloc[-1])
+            s = pd.read_csv(p, usecols=["Date", "Close"], parse_dates=["Date"], index_col="Date")["Close"].dropna()
+            if asof in s.index:
+                out[name] = float(s[s.index == asof].iloc[-1])
+                continue
+        if extra is not None and len(extra):
+            row = extra[(extra["Symbol"] == stem.upper()) & (extra["Date"] == asof)]
+            if len(row):
+                out[name] = float(row["Close"].iloc[0])
     return out
 
 
@@ -297,20 +311,27 @@ def last_date(data: Path) -> date:
 
 
 def update(data: Path, ledger_path: Path = LEDGER, calendar: NSECalendar | None = None,
-           start: str = START) -> list[dict]:
+           start: str = START, extra: pd.DataFrame | None = None) -> list[dict]:
+    """`extra`: NSE bhavcopy rows for the days eod2_data lacks (`update --bhavcopy`). A month-end
+    booked from them is a logged deviation from the trial's one data source; the month says so."""
     calendar = calendar or NSECalendar.load()
     ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else new_ledger(start)
-    last = last_date(data)
+    eod2_last = last_date(data)
+    last = max([eod2_last] + ([extra["Date"].max().date()] if extra is not None and len(extra) else []))
     todo, done = due(ledger, last, calendar), []
     if todo:
         y, m = todo[0]
-        px, val = load(data, since=str(date(y, m, 1) - timedelta(days=800)))
-        prices = Closes(data)
+        px, val = load(data, since=str(date(y, m, 1) - timedelta(days=800)), extra=extra)
+        prices = Closes(data, extra)
     for y, m in todo:
         days = px.index[(px.index.year == y) & (px.index.month == m)]
         asof = days.max()
         expected = month_end_session(y, m, calendar) if calendar.knows(y) else None
-        done.append(book(ledger, px, val, prices, asof, index_closes(data, asof)))
+        done.append(book(ledger, px, val, prices, asof, index_closes(data, asof, extra)))
+        if asof.date() > eod2_last:
+            done[-1]["source"] = "eod2_data + bhavcopy"
+            done[-1]["notes"].append(f"booked from NSE bhavcopies for the sessions after eod2_data's last day "
+                                     f"({eod2_last}): a logged deviation from the trial's one data source")
         try:  # step 8: settle and pick for skills in shadow; never fails the booking
             from .markets.skills import Skills, nse_shadow
             done[-1]["shadow"] = nse_shadow(Skills(Path(ledger_path).parent), px, val, ledger, done[-1])
@@ -319,10 +340,17 @@ def update(data: Path, ledger_path: Path = LEDGER, calendar: NSECalendar | None 
         if expected and asof.date() != expected:
             done[-1]["notes"].append(f"the data's last day in the month is {asof.date()}, "
                                      f"not {expected} as the holiday list has it")
-    filled = [m for m in ledger["months"] if "shortfall" not in m and date.fromisoformat(m["date"]) < last]
+    # shortfall reads the next session's open from eod2_data's files, so it waits for them
+    filled = [m for m in ledger["months"] if "shortfall" not in m and date.fromisoformat(m["date"]) < eod2_last]
     for m in filled:
         m["shortfall"] = shortfall(data, m)
-    if not (done or filled):
+    backfilled = False  # benchmarks a month was booked without, once the data has that day
+    for m in ledger["months"]:
+        if len(m["indexes"]) < len(INDEXES) and date.fromisoformat(m["date"]) <= eod2_last:
+            now = {**index_closes(data, pd.Timestamp(m["date"])), **m["indexes"]}
+            backfilled |= now != m["indexes"]
+            m["indexes"] = now
+    if not (done or filled or backfilled):
         return []
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = ledger_path.with_suffix(".tmp")
@@ -536,6 +564,8 @@ def main(argv: list[str] | None = None) -> int:
     u = sub.add_parser("update", help="book every completed month-end the ledger lacks")
     u.add_argument("--data", required=True, type=Path, help="eod2_data's daily/ folder")
     u.add_argument("--pull", action="store_true", help="git-update the eod2_data clone first")
+    u.add_argument("--bhavcopy", type=Path, help="folder of NSE bhavcopies for the days eod2_data lacks: books a "
+                   "month-end before eod2_data reaches it, as a logged deviation (Mac only, never Actions)")
     u.add_argument("--holidays", help="NSE holiday TOML (default config/nse_holidays.toml)")
     pk = sub.add_parser("picks", help="the month-end picks on the day, from eod2_data plus NSE bhavcopies")
     pk.add_argument("--data", required=True, type=Path, help="eod2_data's daily/ folder")
@@ -579,7 +609,11 @@ def main(argv: list[str] | None = None) -> int:
             pull(args.data)
             if (lag := (date.today() - last_date(args.data)).days) > STALE_DAYS:
                 notify(f"eod2_data is {lag} days old: month-end bookings wait until it catches up")
-        done = update(args.data, args.ledger, NSECalendar.load(args.holidays))
+        extra = None
+        if args.bhavcopy:
+            from .bhavcopy import read_dir
+            extra = read_dir(args.bhavcopy)
+        done = update(args.data, args.ledger, NSECalendar.load(args.holidays), extra=extra)
         if not done:
             print("nothing to book: no new month-end in the data yet")
             return 0

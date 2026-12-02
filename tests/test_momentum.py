@@ -217,3 +217,26 @@ def test_the_nightly_pull_warns_when_the_data_stops_moving(tmp_path, monkeypatch
     assert said == []  # no --pull: no warning
     momentum.main(args + ["--pull"])
     assert len(said) == 1 and "days old" in said[0]
+
+
+def test_bhavcopy_books_a_month_end_eod2_lacks_and_the_benchmark_fills_in_later(tmp_path):
+    write_stocks(tmp_path / "full")
+    write_stocks(tmp_path / "d", end="2025-08-15")
+    (tmp_path / "d" / "nifty midcap 150.csv").write_text("Date,Close\n2025-07-31,100\n")
+    rows = [pd.read_csv(tmp_path / "full" / f"s{k}.csv", parse_dates=["Date"]).assign(Symbol=f"S{k}")
+            for k in range(N)]
+    extra = pd.concat(rows)
+    extra = extra[extra["Date"] > "2025-08-15"][["Date", "Symbol", "Series", "Close", "Volume"]]
+
+    want = momentum.update(tmp_path / "full", tmp_path / "want.json", KNOWN_2025, start="2025-07-01")[1]
+    jul, aug = momentum.update(tmp_path / "d", tmp_path / "l.json", KNOWN_2025, start="2025-07-01", extra=extra)
+    assert aug["date"] == "2025-08-29" and aug["source"] == "eod2_data + bhavcopy"
+    assert aug["picks"] == want["picks"] and aug["value"] == pytest.approx(want["value"])
+    assert aug["holdings"] == want["holdings"]
+    assert any("logged deviation" in n for n in aug["notes"])
+    assert aug["indexes"] == {} and "shortfall" not in aug
+
+    write_stocks(tmp_path / "d")  # eod2_data catches up: nothing rebooked, the benchmark fills in
+    assert momentum.update(tmp_path / "d", tmp_path / "l.json", KNOWN_2025, start="2025-07-01") == []
+    months = json.loads((tmp_path / "l.json").read_text())["months"]
+    assert months[1]["indexes"] == {"Nifty Midcap 150": 110.0} and months[1]["picks"] == want["picks"]

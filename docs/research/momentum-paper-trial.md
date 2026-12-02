@@ -175,3 +175,16 @@ trial and a new pre-registered comparison say otherwise.
 - **Data stays private.** eod2_data comes from NSE. The ledger and reports stay
   in git-ignored folders on the Mac. They never go through GitHub Actions or
   into the repo.
+
+## Deviations
+
+- **November 2026 booked from NSE bhavcopies (Harsha's decision, 2026-12-02).**
+  eod2_data stopped at 13 Nov 2026 (no sync for 18 days), so the 30 Nov
+  month-end was booked on the Mac with `swingbot-momentum update --bhavcopy
+  data/raw/bhavcopy`, using NSE's own daily bhavcopies for 16-30 Nov (every
+  session, none missing). The rule, prices up to the day and costs are
+  unchanged; only the file the closes come from differs, and eod2_data is
+  built from the same bhavcopies. The month carries `source: eod2_data +
+  bhavcopy` and a note. The two index benchmarks are not in a bhavcopy: the
+  month was booked without them and `update` fills them in once eod2_data
+  reaches 30 Nov. The bhavcopies stay in git-ignored data/raw/ on the Mac.
