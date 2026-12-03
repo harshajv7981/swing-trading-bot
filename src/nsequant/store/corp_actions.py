@@ -35,11 +35,11 @@ def load(path: str | Path) -> pd.DataFrame:
 
 
 def factors(ledger: pd.DataFrame, panel_raw: pd.DataFrame, sid: dict[str, str]) -> pd.DataFrame:
-    """Events (sid, ex_date, f, f_tr, types) from the ledger.
+    """Events (sid, ex_date, f, f_tr, div, types) from the ledger; `div` is the cash per share paid.
 
     `panel_raw` is the unadjusted panel (sid, date, open, close), one row per sid and session.
     """
-    cols = ["sid", "ex_date", "f", "f_tr", "types"]
+    cols = ["sid", "ex_date", "f", "f_tr", "div", "types"]
     if not len(ledger):
         return pd.DataFrame(columns=cols)
     led = ledger.assign(sid=ledger["isin"].map(sid))
