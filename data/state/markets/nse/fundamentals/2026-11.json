@@ -1,0 +1,907 @@
+{
+ "date": "2026-11-30",
+ "taken_utc": "2026-12-03T05:56:55+00:00",
+ "source": "Yahoo (yfinance .info)",
+ "figures": {
+  "BANKBARODA": {
+   "roe": 0.11885,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "NESTLEIND": {
+   "roe": 0.79863,
+   "de": 8.035,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "SYRMA": {
+   "roe": 0.14868,
+   "de": 24.492,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "MUTHOOTFIN": {
+   "roe": 0.3159,
+   "de": 401.441,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "MOTHERSON": {
+   "roe": 0.11201,
+   "de": 47.731,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "NATIONALUM": {
+   "roe": 0.31995,
+   "de": 0.233,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "SBILIFE": {
+   "roe": 0.13676,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "OLAELEC": {
+   "roe": -0.43372002,
+   "de": 59.481,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "HDFCAMC": {
+   "roe": 0.36407003,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "BANDHANBNK": {
+   "roe": 0.07258,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "TFCILTD": {
+   "roe": 0.12380999,
+   "de": 82.71,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "AUBANK": {
+   "roe": 0.15716,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "SONACOMS": {
+   "roe": 0.11879,
+   "de": 10.085,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "KEI": {
+   "roe": 0.15767999,
+   "de": 4.86,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "AUROPHARMA": {
+   "roe": 0.10712,
+   "de": 21.904,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "WOCKPHARMA": {
+   "roe": 0.07806,
+   "de": 40.691,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "ANGELONE": {
+   "roe": 0.18416001,
+   "de": 113.707,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "NAUKRI": {
+   "roe": 0.04445,
+   "de": 0.495,
+   "sector": "Communication Services",
+   "quarter": 1790726400
+  },
+  "TATAPOWER": {
+   "roe": 0.12015,
+   "de": 170.576,
+   "sector": "Utilities",
+   "quarter": 1790726400
+  },
+  "ZYDUSLIFE": {
+   "roe": 0.14723,
+   "de": 46.059,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "LICHSGFIN": {
+   "roe": 0.14310999,
+   "de": 626.752,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "IDFCFIRSTB": {
+   "roe": 0.06255,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "LODHA": {
+   "roe": 0.18639,
+   "de": 41.126,
+   "sector": "Real Estate",
+   "quarter": 1790726400
+  },
+  "ASIANPAINT": {
+   "roe": 0.23019,
+   "de": 20.508,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "DATAPATTNS": {
+   "roe": 0.14752,
+   "de": 0.435,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "LTM": {
+   "roe": 0.21041,
+   "de": 9.186,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "CIPLA": {
+   "roe": 0.08327,
+   "de": 1.969,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "TORNTPHARM": {
+   "roe": 0.15653,
+   "de": 76.781,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "HDFCLIFE": {
+   "roe": 0.11256,
+   "de": 15.919,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "HINDPETRO": {
+   "roe": 0.02623,
+   "de": 140.204,
+   "sector": "Energy",
+   "quarter": 1790726400
+  },
+  "DMART": {
+   "roe": 0.12720999,
+   "de": 16.338,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "WAAREEENER": {
+   "roe": 0.26746,
+   "de": 30.592,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "BAJAJFINSV": {
+   "roe": 0.15215999,
+   "de": 281.687,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "INDUSTOWER": {
+   "roe": 0.18832001,
+   "de": 55.704,
+   "sector": "Communication Services",
+   "quarter": 1790726400
+  },
+  "ABB": {
+   "roe": null,
+   "de": 1.547,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "CDSL": {
+   "roe": 0.26432,
+   "de": 0.083,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "CGCL": {
+   "roe": 0.17907,
+   "de": 383.398,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "RECLTD": {
+   "roe": 0.16898,
+   "de": 564.683,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "RBLBANK": {
+   "roe": 0.04045,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "IFCI": {
+   "roe": 0.024430001,
+   "de": 15.429,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "TATACONSUM": {
+   "roe": 0.0759,
+   "de": 10.772,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "REDINGTON": {
+   "roe": 0.15549,
+   "de": 58.45,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "MARICO": {
+   "roe": 0.44852,
+   "de": 24.466,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "NYKAA": {
+   "roe": 0.20768,
+   "de": 89.469,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "ENRIN": {
+   "roe": 0.344,
+   "de": 4.621,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "MANAPPURAM": {
+   "roe": 0.12854,
+   "de": 381.584,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "IIFL": {
+   "roe": 0.16597,
+   "de": 490.049,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "LUPIN": {
+   "roe": 0.23853001,
+   "de": 25.697,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "RATNAVEER": {
+   "roe": 0.1013,
+   "de": 24.424,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "APLAPOLLO": {
+   "roe": 0.25322,
+   "de": 16.771,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "HYUNDAI": {
+   "roe": 0.24121,
+   "de": 3.12,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "RADICO": {
+   "roe": 0.23958999,
+   "de": 10.744,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "MPHASIS": {
+   "roe": 0.19613001,
+   "de": 29.582,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "AZAD": {
+   "roe": 0.089549996,
+   "de": 36.236,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "MAZDOCK": {
+   "roe": 0.23207001,
+   "de": 7.589,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "GAIL": {
+   "roe": 0.13597,
+   "de": 24.939,
+   "sector": "Utilities",
+   "quarter": 1790726400
+  },
+  "MAHABANK": {
+   "roe": 0.23286,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "BPCL": {
+   "roe": 0.16174999,
+   "de": 62.165,
+   "sector": "Energy",
+   "quarter": 1790726400
+  },
+  "BRITANNIA": {
+   "roe": 0.66656,
+   "de": 61.04,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "GLENMARK": {
+   "roe": 0.13958,
+   "de": 12.553,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "RAYMOND": {
+   "roe": 0.02355,
+   "de": 31.731,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "IOC": {
+   "roe": 0.22622,
+   "de": 58.206,
+   "sector": "Energy",
+   "quarter": 1790726400
+  },
+  "PATANJALI": {
+   "roe": 0.14656,
+   "de": 22.17,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "UPL": {
+   "roe": 0.05467,
+   "de": 82.669,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "ACUTAAS": {
+   "roe": 0.26114,
+   "de": 0.789,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "PFOCUS": {
+   "roe": 0.08467,
+   "de": 230.543,
+   "sector": "Communication Services",
+   "quarter": 1790726400
+  },
+  "MFSL": {
+   "roe": 0.03413,
+   "de": 35.951,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "NAVINFLUOR": {
+   "roe": 0.22584999,
+   "de": 27.964,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "BOSCHLTD": {
+   "roe": 0.23295,
+   "de": 2.68,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "MANKIND": {
+   "roe": 0.1356,
+   "de": 30.365,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "FORCEMOT": {
+   "roe": 0.29333,
+   "de": null,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "NAM-INDIA": {
+   "roe": 0.35324,
+   "de": 1.614,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "COCHINSHIP": {
+   "roe": 0.1065,
+   "de": 38.839,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "AEGISLOG": {
+   "roe": 0.17274,
+   "de": 51.01,
+   "sector": "Energy",
+   "quarter": 1790726400
+  },
+  "GODREJPROP": {
+   "roe": 0.06998,
+   "de": 102.423,
+   "sector": "Real Estate",
+   "quarter": 1790726400
+  },
+  "LTF": {
+   "roe": 0.12331,
+   "de": 422.732,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "GMRAIRPORT": {
+   "roe": null,
+   "de": null,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "ZEEL": {
+   "roe": 0.01426,
+   "de": 0.523,
+   "sector": "Communication Services",
+   "quarter": 1790726400
+  },
+  "GESHIP": {
+   "roe": 0.25966,
+   "de": 4.399,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "MRPL": {
+   "roe": 0.29083002,
+   "de": 59.887,
+   "sector": "Energy",
+   "quarter": 1790726400
+  },
+  "NMDC": {
+   "roe": 0.21441,
+   "de": 19.795,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "INDIANB": {
+   "roe": 0.16139999,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "ICICIGI": {
+   "roe": 0.13627,
+   "de": 0.16,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "BIOCON": {
+   "roe": 0.00969,
+   "de": 42.248,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "SKYGOLD": {
+   "roe": 0.32981,
+   "de": 67.776,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "BANKINDIA": {
+   "roe": 0.1407,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "NEULANDLAB": {
+   "roe": 0.24798,
+   "de": 16.865,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "ABCAPITAL": {
+   "roe": 0.11417,
+   "de": 423.606,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "GLAND": {
+   "roe": 0.12207,
+   "de": 2.351,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "FORTIS": {
+   "roe": 0.103819996,
+   "de": 29.404,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "BDL": {
+   "roe": 0.1117,
+   "de": 0.205,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "MOTILALOFS": {
+   "roe": 0.18935,
+   "de": 172.269,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "AMBER": {
+   "roe": 0.0186,
+   "de": 80.775,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "UJJIVANSFB": {
+   "roe": 0.1659,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "PIDILITIND": {
+   "roe": 0.2566,
+   "de": 3.069,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "DELHIVERY": {
+   "roe": 0.01908,
+   "de": 14.921,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "JINDALSTEL": {
+   "roe": 0.054640003,
+   "de": 41.616,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "RRKABEL": {
+   "roe": 0.24992001,
+   "de": 18.999,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "PVRINOX": {
+   "roe": 0.06,
+   "de": 85.371,
+   "sector": "Communication Services",
+   "quarter": 1790726400
+  },
+  "FCL": {
+   "roe": 0.18153,
+   "de": 0.68,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "GODREJCP": {
+   "roe": 0.15956001,
+   "de": 39.999,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "CAMS": {
+   "roe": 0.382,
+   "de": 4.104,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "PHOENIXLTD": {
+   "roe": 0.12944001,
+   "de": 54.31,
+   "sector": "Real Estate",
+   "quarter": 1790726400
+  },
+  "HSCL": {
+   "roe": 0.1851,
+   "de": 22.36,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "SANSERA": {
+   "roe": null,
+   "de": 19.023,
+   "sector": "Consumer Cyclical",
+   "quarter": 1782777600
+  },
+  "KARURVYSYA": {
+   "roe": 0.20989001,
+   "de": null,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "HBLENGINE": {
+   "roe": 0.26193002,
+   "de": 2.343,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "ENGINERSIN": {
+   "roe": 0.29681,
+   "de": 0.468,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "PREMIERENE": {
+   "roe": 0.40062,
+   "de": 68.527,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "WELSPUNLIV": {
+   "roe": 0.088479996,
+   "de": 47.296,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "FINCABLES": {
+   "roe": 0.14941,
+   "de": 0.424,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "JSWENERGY": {
+   "roe": 0.07776,
+   "de": 207.431,
+   "sector": "Utilities",
+   "quarter": 1790726400
+  },
+  "HAVELLS": {
+   "roe": 0.17998,
+   "de": 2.44,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "CPPLUS": {
+   "roe": 0.22564,
+   "de": 11.377,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "CARTRADE": {
+   "roe": 0.09747,
+   "de": 4.615,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "RVNL": {
+   "roe": 0.09349,
+   "de": 42.647,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "AMBUJACEM": {
+   "roe": 0.04454,
+   "de": 1.388,
+   "sector": "Basic Materials",
+   "quarter": 1790726400
+  },
+  "URBANCO": {
+   "roe": -0.21533,
+   "de": 7.15,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "PARAS": {
+   "roe": 0.14897999,
+   "de": 3.975,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "SAILIFE": {
+   "roe": 0.15177,
+   "de": 23.049,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "JSWINFRA": {
+   "roe": 0.098780006,
+   "de": 44.645,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "UNITDSPR": {
+   "roe": 0.19247,
+   "de": 4.743,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "OIL": {
+   "roe": 0.15784,
+   "de": 58.791,
+   "sector": "Energy",
+   "quarter": 1790726400
+  },
+  "SBC": {
+   "roe": 0.41469002,
+   "de": 305.577,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "ANANTRAJ": {
+   "roe": 0.11428001,
+   "de": 12.605,
+   "sector": "Real Estate",
+   "quarter": 1790726400
+  },
+  "KIRLOSENG": {
+   "roe": 0.14215,
+   "de": 149.559,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "SIEMENS": {
+   "roe": null,
+   "de": 2.436,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "TATSILV": {
+   "roe": null,
+   "de": null,
+   "sector": null,
+   "quarter": null
+  },
+  "PRESTIGE": {
+   "roe": 0.06363,
+   "de": 98.18,
+   "sector": "Real Estate",
+   "quarter": 1790726400
+  },
+  "PNBHOUSING": {
+   "roe": 0.12297,
+   "de": 306.581,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "360ONE": {
+   "roe": 0.1265,
+   "de": 167.375,
+   "sector": "Financial Services",
+   "quarter": 1790726400
+  },
+  "WABAG": {
+   "roe": 0.16278,
+   "de": 6.722,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "GRSE": {
+   "roe": 0.31537,
+   "de": 1.424,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "AEROFLEX": {
+   "roe": 0.20873,
+   "de": 4.823,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "ASTERDM": {
+   "roe": 0.08055,
+   "de": 64.363,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "TIINDIA": {
+   "roe": 0.09335,
+   "de": 6.477,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "GRANULES": {
+   "roe": 0.13528,
+   "de": 16.761,
+   "sector": "Healthcare",
+   "quarter": 1790726400
+  },
+  "VMM": {
+   "roe": 0.12133,
+   "de": 26.886,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "BLUESTARCO": {
+   "roe": 0.16178,
+   "de": 22.339,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "TATAELXSI": {
+   "roe": 0.23868,
+   "de": 4.903,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "AVALON": {
+   "roe": 0.20514,
+   "de": 42.827,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "INOXWIND": {
+   "roe": 0.04837,
+   "de": 30.773,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "VOLTAS": {
+   "roe": 0.06966,
+   "de": 23.099,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  },
+  "COLPAL": {
+   "roe": 0.85115,
+   "de": 3.012,
+   "sector": "Consumer Defensive",
+   "quarter": 1790726400
+  },
+  "SHREEJISPG": {
+   "roe": 0.19363001,
+   "de": 32.133,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "LGEINDIA": {
+   "roe": 0.24545999,
+   "de": 5.472,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "NHPC": {
+   "roe": 0.09624,
+   "de": 118.326,
+   "sector": "Utilities",
+   "quarter": 1790726400
+  },
+  "KPITTECH": {
+   "roe": 0.15335,
+   "de": 20.694,
+   "sector": "Technology",
+   "quarter": 1790726400
+  },
+  "GRAPHITE": {
+   "roe": 0.038259998,
+   "de": 4.576,
+   "sector": "Industrials",
+   "quarter": 1790726400
+  },
+  "UNOMINDA": {
+   "roe": 0.19396,
+   "de": 37.171,
+   "sector": "Consumer Cyclical",
+   "quarter": 1790726400
+  }
+ }
+}
