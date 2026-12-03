@@ -142,8 +142,10 @@ When cleared, the brief gives each stock an action and a size:
 - **Size:** shares for an equal ₹2.5 lakh ÷ 20 slice.
 - **Stop level:** 2 × the 14-day average true range below the latest close.
   This is **information only**. The tested rule has no stop-loss and exits
-  only at the month-end re-rank. Stops were never tested on M6, and using
-  them would change its results.
+  only at the month-end re-rank. Stops at 2× and 3× ATR were tested on M6
+  on 2026-11-17 and both failed: they deepened the drawdown and cost 11–13
+  points a year after tax ([m6-stop-loss-prereg.md](m6-stop-loss-prereg.md)).
+  Acting on these levels would make the results worse than the tested rule's.
 
 To make one for any booked month:
 `swingbot-momentum brief --data data/raw/eod2_data/daily --month YYYY-MM`.
