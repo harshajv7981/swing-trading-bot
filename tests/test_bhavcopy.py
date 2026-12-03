@@ -1,3 +1,4 @@
+import json
 import io
 import zipfile
 from datetime import date
@@ -123,3 +124,47 @@ def test_a_fetch_cut_off_before_the_swap_leaves_no_file_to_trust_next_time(tmp_p
     with pytest.raises(KeyboardInterrupt):
         bhavcopy.fetch(date(2026, 11, 6), tmp_path, pause=0)
     assert not (tmp_path / "BhavCopy_NSE_CM_20261106.csv.zip").exists()
+
+
+INDEX_HEAD = ("Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,"
+              "Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\n")
+
+
+def test_parse_reads_nse_index_closes():
+    df = bhavcopy.parse(INDEX_HEAD + "Nifty Midcap 150,29-08-2025,1,1,1,110.5,1,1,1,1,1,1,1\n"
+                        + "Nifty 50,29-08-2025,1,1,1,-,1,1,1,1,1,1,1\n")
+    assert df.to_dict("records") == [{"Date": pd.Timestamp("2025-08-29"), "Symbol": "NIFTY MIDCAP 150",
+                                      "Series": "IDX", "Close": 110.5, "Volume": 0}]
+
+
+def test_fetch_missing_gets_both_files_each_session_and_carries_on_past_a_gap(tmp_path, monkeypatch, capsys):
+    write_stocks(tmp_path / "d", end="2025-08-27")
+    got = []
+    monkeypatch.setattr(bhavcopy, "fetch", lambda d, f: got.append(("bhav", d)) or f / "b")
+    monkeypatch.setattr(bhavcopy, "fetch_indices", lambda d, f: (_ for _ in ()).throw(OSError("404"))
+                        if d == date(2025, 8, 28) else got.append(("idx", d)) or f / "i")
+    momentum.fetch_missing(tmp_path / "d", tmp_path / "b", KNOWN_2025, date(2025, 8, 31))
+    assert got == [("bhav", date(2025, 8, 28)), ("bhav", date(2025, 8, 29)), ("idx", date(2025, 8, 29))]
+    assert "no index closes for 2025-08-28" in capsys.readouterr().err
+
+
+def test_update_takes_the_benchmark_from_the_index_file_and_backfills_a_month_without_it(tmp_path):
+    write_stocks(tmp_path / "full")
+    write_stocks(tmp_path / "d", end="2025-08-15")
+    (tmp_path / "d" / "nifty midcap 150.csv").write_text("Date,Close\n2025-07-31,100\n")
+    days = [str(d.date()) for d in pd.bdate_range("2025-08-18", "2025-08-29")]
+    write_bhavcopies(tmp_path / "full", tmp_path / "b", days)
+    extra = bhavcopy.read_dir(tmp_path / "b")
+    ledger = tmp_path / "l.json"
+    aug = momentum.update(tmp_path / "d", ledger, KNOWN_2025, start="2025-07-01", extra=extra)[-1]
+    assert aug["indexes"] == {}   # no index file yet
+    (tmp_path / "b" / "ind_close_all_20250829.csv").write_text(
+        INDEX_HEAD + "Nifty Midcap 150,29-08-2025,1,1,1,110,1,1,1,1,1,1,1\n")
+    assert momentum.update(tmp_path / "d", ledger, KNOWN_2025, start="2025-07-01",
+                           extra=bhavcopy.read_dir(tmp_path / "b")) == []
+    assert json.loads(ledger.read_text())["months"][-1]["indexes"] == {"Nifty Midcap 150": 110.0}
+
+
+def test_update_fetch_needs_the_terms_flag(tmp_path, capsys):
+    assert momentum.main(["update", "--data", str(tmp_path), "--fetch", "--ledger", str(tmp_path / "l.json")]) == 2
+    assert "terms" in capsys.readouterr().err

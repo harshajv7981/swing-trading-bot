@@ -346,8 +346,8 @@ def update(data: Path, ledger_path: Path = LEDGER, calendar: NSECalendar | None 
         m["shortfall"] = shortfall(data, m)
     backfilled = False  # benchmarks a month was booked without, once the data has that day
     for m in ledger["months"]:
-        if len(m["indexes"]) < len(INDEXES) and date.fromisoformat(m["date"]) <= eod2_last:
-            now = {**index_closes(data, pd.Timestamp(m["date"])), **m["indexes"]}
+        if len(m["indexes"]) < len(INDEXES) and date.fromisoformat(m["date"]) <= last:
+            now = {**index_closes(data, pd.Timestamp(m["date"]), extra), **m["indexes"]}
             backfilled |= now != m["indexes"]
             m["indexes"] = now
     if not (done or filled or backfilled):
@@ -566,6 +566,10 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("--pull", action="store_true", help="git-update the eod2_data clone first")
     u.add_argument("--bhavcopy", type=Path, help="folder of NSE bhavcopies for the days eod2_data lacks: books a "
                    "month-end before eod2_data reaches it, as a logged deviation (Mac only, never Actions)")
+    u.add_argument("--fetch", action="store_true", help="download the bhavcopies and index closes eod2_data "
+                   "lacks from NSE first, into --bhavcopy (default data/raw/bhavcopy; needs --accept-nse-terms)")
+    u.add_argument("--accept-nse-terms", action="store_true", help="NSE's terms forbid automated collection; "
+                   "confirm you accept that for a private, one-file-a-day download")
     u.add_argument("--holidays", help="NSE holiday TOML (default config/nse_holidays.toml)")
     pk = sub.add_parser("picks", help="the month-end picks on the day, from eod2_data plus NSE bhavcopies")
     pk.add_argument("--data", required=True, type=Path, help="eod2_data's daily/ folder")
@@ -609,11 +613,17 @@ def main(argv: list[str] | None = None) -> int:
             pull(args.data)
             if (lag := (date.today() - last_date(args.data)).days) > STALE_DAYS:
                 notify(f"eod2_data is {lag} days old: month-end bookings wait until it catches up")
-        extra = None
+        extra, calendar = None, NSECalendar.load(args.holidays)
+        if args.fetch:
+            if not args.accept_nse_terms:
+                print(NSE_TERMS, file=sys.stderr)
+                return 2
+            args.bhavcopy = args.bhavcopy or Path("data/raw/bhavcopy")
+            fetch_missing(args.data, args.bhavcopy, calendar, date.today())
         if args.bhavcopy:
             from .bhavcopy import read_dir
             extra = read_dir(args.bhavcopy)
-        done = update(args.data, args.ledger, NSECalendar.load(args.holidays), extra=extra)
+        done = update(args.data, args.ledger, calendar, extra=extra)
         if not done:
             print("nothing to book: no new month-end in the data yet")
             return 0
@@ -623,7 +633,7 @@ def main(argv: list[str] | None = None) -> int:
         print(record_memory(args.ledger))
         try:  # the adviser brief for the newest month; never fails the booking
             from .adviser_brief import write
-            path = write(args.data, done[-1]["date"][:7], args.ledger, REPORT.parent)
+            path = write(args.data, done[-1]["date"][:7], args.ledger, REPORT.parent, extra)
             notify(f"New monthly stock list for your adviser: {path}")
         except Exception as e:  # noqa: BLE001
             print(f"adviser brief not written: {e}", file=sys.stderr)
@@ -646,25 +656,37 @@ def _scorecard(ledger_path: Path, out: Path) -> Path:
     return out
 
 
+NSE_TERMS = ("error: --fetch downloads from NSE, whose terms forbid automated collection; download the "
+             "bhavcopy by hand, or pass --accept-nse-terms")
+
+
+def fetch_missing(data: Path, folder: Path, calendar: NSECalendar, until: date) -> None:
+    """Each session after eod2_data's last day up to `until`: its bhavcopy and its index closes.
+    Files already there are kept; a day NSE hasn't published yet is retried on the next run."""
+    from .bhavcopy import fetch, fetch_indices
+    day = last_date(data)
+    while day < until:
+        day += timedelta(days=1)
+        if not calendar.is_session(day):
+            continue
+        for get, what in ((fetch, "bhavcopy"), (fetch_indices, "index closes")):
+            try:
+                print(f"fetched {get(day, folder)}")
+            except Exception as e:   # a holiday the list lacks, or NSE not ready yet
+                print(f"no {what} for {day}: {e}", file=sys.stderr)
+
+
 def _picks(args) -> int:
     calendar = NSECalendar.load(args.holidays)
     if args.fetch:
         if not args.accept_nse_terms:
-            print("error: --fetch downloads from NSE, whose terms forbid automated collection; download the "
-                  "bhavcopy by hand, or pass --accept-nse-terms", file=sys.stderr)
+            print(NSE_TERMS, file=sys.stderr)
             return 2
-        from .bhavcopy import fetch
-        day, until = last_date(args.data), date.today()
+        until = date.today()
         if args.month:
             y, m = (int(x) for x in args.month.split("-"))
             until = min(until, month_end_session(y, m, calendar))
-        while day < until:
-            day += timedelta(days=1)
-            if calendar.is_session(day):
-                try:
-                    print(f"fetched {fetch(day, args.bhavcopy)}")
-                except Exception as e:   # a holiday the list lacks, or NSE not ready yet
-                    print(f"no bhavcopy for {day}: {e}", file=sys.stderr)
+        fetch_missing(args.data, args.bhavcopy, calendar, until)
     try:
         e = same_day_picks(args.data, args.bhavcopy, calendar, args.month, args.out, args.ledger)
     except ValueError as err:

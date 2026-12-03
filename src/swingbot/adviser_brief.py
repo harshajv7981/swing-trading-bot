@@ -112,6 +112,8 @@ def stop_levels(data: Path, asof: pd.Timestamp, picks: list[str]) -> pd.Series:
             continue
         df = df[(df["Series"].fillna("EQ") == "EQ") & (df.index <= asof)]
         df = df[~df.index.duplicated()].sort_index().tail(120).rename(columns=str.lower)
+        if df.empty or df.index[-1] != asof:   # the file stops before the month-end: no stop beats a stale one
+            continue
         atr = _wilder(true_range(df), ATR_DAYS).iloc[-1]
         if pd.notna(atr):
             out[sym] = float(df["close"].iloc[-1] - STOP_ATRS * atr)
@@ -276,12 +278,14 @@ def _cap() -> float:
         return CAP
 
 
-def write(data: Path, month: str | None = None, ledger_path: Path = LEDGER, out: Path = OUT) -> Path:
+def write(data: Path, month: str | None = None, ledger_path: Path = LEDGER, out: Path = OUT,
+          extra: pd.DataFrame | None = None) -> Path:
+    """`extra`: the bhavcopy rows a month was booked with, when eod2_data hadn't reached it."""
     ledger = json.loads(ledger_path.read_text())
     m = _month_end(ledger, month)
     asof = pd.Timestamp(m["date"])
     # The same window `update` loaded when it booked this month, so the history cut-off ranks the same.
-    px, val = load(data, since=str((asof.date().replace(day=1) - timedelta(days=800))))
+    px, val = load(data, since=str((asof.date().replace(day=1) - timedelta(days=800))), extra=extra)
     path = out / f"brief-{m['date'][:7]}.md"
     out.mkdir(parents=True, exist_ok=True)
     path.write_text(brief(ledger, px, val, m, load_sectors(), data, _cap(), Path(ledger_path).parent))

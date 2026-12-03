@@ -16,5 +16,10 @@ else
 fi
 # Fresh closes for the real-money check; a failed pull notifies by itself.
 $V/python -c "from pathlib import Path; from swingbot.momentum import pull; pull(Path('data/raw/eod2_data/daily'))"
+# Nightly NSE download (Harsha's standing decision, 2026-12-03, accepting NSE's terms): the bhavcopies
+# and index closes eod2_data lacks, then a month-end it hasn't reached is booked from them
+# (docs/research/momentum-paper-trial.md, Deviations) and the state goes to nse-state for Actions.
+$V/swingbot-momentum update --data data/raw/eod2_data/daily --fetch --accept-nse-terms
+sh scripts/push_nse_state.sh || $V/python -c "from swingbot.momentum import notify; notify('Could not push the Mac NSE booking to nse-state: the next Actions run will not have it')"
 $V/swingbot-real check
 $V/python -m swingbot.reminders

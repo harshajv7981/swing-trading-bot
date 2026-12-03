@@ -190,3 +190,12 @@ trial and a new pre-registered comparison say otherwise.
   bhavcopy` and a note. The two index benchmarks are not in a bhavcopy: the
   month was booked without them and `update` fills them in once eod2_data
   reaches 30 Nov. The bhavcopies stay in git-ignored data/raw/ on the Mac.
+- **Nightly bhavcopy download on the Mac (Harsha's decision, 2026-12-03).**
+  While eod2_data lags, `scripts/mac_nightly.sh` downloads each missing
+  session's bhavcopy and NSE index-close file (`update --fetch
+  --accept-nse-terms`, one file at a time), books any month-end eod2_data
+  hasn't reached as above, and pushes the state to `nse-state`
+  (`scripts/push_nse_state.sh`). Harsha accepts NSE's terms on automated
+  collection for this private download. The index-close file keeps the two
+  index benchmarks on the real indexes. Months booked this way carry the
+  same `source` and note as November 2026.
