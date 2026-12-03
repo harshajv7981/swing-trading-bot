@@ -47,6 +47,11 @@ def picks(figures: dict[str, dict], n: int, max_de: float) -> list[str]:
     return sorted(keep, key=lambda s: (-keep[s], s))[:n]
 
 
+def _shadow_day(rec: dict) -> str:
+    """The UTC day the skill last went to shadow, from its history ("<at_utc> shadow by ...")."""
+    return next(h[:10] for h in reversed(rec["history"]) if h.split()[1] == "shadow")
+
+
 def run(ledger_path: Path = LEDGER, today: date | None = None, fetch=yahoo) -> str:
     state = Path(ledger_path).parent
     quality = {k: v for k, v in Skills(state).all("nse").items()
@@ -55,9 +60,10 @@ def run(ledger_path: Path = LEDGER, today: date | None = None, fetch=yahoo) -> s
         return "quality: no quality skill in shadow"
     ledger = json.loads(Path(ledger_path).read_text())
     month = ledger["months"][-1]
-    todo = [k for k in quality if k not in (month.get("shadow") or {})]
+    # a skill's first list is the first month-end after it went to shadow (the prereg's "First list")
+    todo = [k for k in quality if k not in (month.get("shadow") or {}) and month["date"] > _shadow_day(quality[k])]
     if not todo:
-        return f"quality: {month['date']} already has its lists"
+        return f"quality: nothing to pick for {month['date']}"
     snap = state / "markets" / "nse" / "fundamentals" / f"{month['date'][:7]}.json"
     if not snap.exists():
         if ((today or date.today()) - date.fromisoformat(month["date"])).days > FRESH_DAYS:
