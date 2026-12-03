@@ -1,0 +1,27 @@
+# NSE cash-market charges on a delivery (CNC) trade, as a fraction of the value
+# traded, per side unless noted. Read by nsequant.portfolio.costs.
+#
+# Each [[schedule]] row applies from its `from` date until the next row's.
+# A date before the first row is refused: older rates are added in phase 1 from
+# NSE circulars, never guessed.
+
+[[schedule]]
+from = "2024-10-01"   # SEBI's uniform ("true to label") exchange charges begin
+stt = 0.001           # 0.1% on buy and on sell; Budget 2026 changed only F&O STT
+exchange = 0.0000307  # NSE transaction charge 0.00297% + IPFT Rs 10 a crore
+sebi = 0.000001       # SEBI turnover fee, Rs 10 a crore
+stamp_buy = 0.00015   # stamp duty 0.015%, buy side only
+gst = 0.18            # on brokerage + exchange charge + SEBI fee (broker practice varies on the SEBI fee)
+
+# From 1 Mar 2026 (circular NSE/FA/73061) NSE moved most of the IPFT share into
+# the transaction charge: about Rs 306.99 + Rs 0.01 a crore, still Rs 307 in all,
+# so no new row. Those figures come from a mirror of the circular: check the
+# table in https://nsearchives.nseindia.com/content/circulars/FA73061.pdf.
+
+[broker]
+# Set these from your own contract note. The defaults are zero delivery brokerage
+# and a depository (DP) charge of Rs 13 + 18% GST per stock per day it is sold,
+# a typical discount-broker figure.
+brokerage_pct = 0.0
+brokerage_max = 0.0   # rupees per order; ignored while brokerage_pct is 0
+dp_charge = 15.34     # rupees, GST included
