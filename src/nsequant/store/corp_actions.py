@@ -1,0 +1,72 @@
+"""Corporate actions → adjustment factors (blueprint section 3.1, equation 1).
+
+The ledger is a CSV with one row per action:
+
+    isin,ex_date,type,ratio_num,ratio_den,cash,new_isin
+
+`type` is split, consolidation, bonus, rights, dividend or demerger. `isin` is the ISIN
+traded before the ex-date. Ratios read "ratio_num new for ratio_den held" for bonus, rights
+and demerger, and "shares after : shares before" for split and consolidation. `cash` is the
+rights price or the dividend per share. `new_isin` is the ISIN after a split or consolidation,
+or the demerged company's.
+
+Each event gets a price factor `f` (applied to every price before the ex-date) and a
+total-return factor `f_tr = f − D / P` (dividends reinvested), where P is the last close
+before the ex-date.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+LEDGER = ["isin", "ex_date", "type", "ratio_num", "ratio_den", "cash", "new_isin"]
+TYPES = {"split", "consolidation", "bonus", "rights", "dividend", "demerger"}
+
+
+def load(path: str | Path) -> pd.DataFrame:
+    df = pd.read_csv(path, dtype={"isin": str, "type": str, "new_isin": str}, parse_dates=["ex_date"])
+    if missing := [c for c in LEDGER if c not in df.columns]:
+        raise ValueError(f"ledger lacks {', '.join(missing)}")
+    if bad := set(df["type"]) - TYPES:
+        raise ValueError(f"unknown corporate-action types: {', '.join(sorted(bad))}")
+    return df[LEDGER]
+
+
+def factors(ledger: pd.DataFrame, panel_raw: pd.DataFrame, sid: dict[str, str]) -> pd.DataFrame:
+    """Events (sid, ex_date, f, f_tr, types) from the ledger.
+
+    `panel_raw` is the unadjusted panel (sid, date, open, close), one row per sid and session.
+    """
+    cols = ["sid", "ex_date", "f", "f_tr", "types"]
+    if not len(ledger):
+        return pd.DataFrame(columns=cols)
+    led = ledger.assign(sid=ledger["isin"].map(sid))
+    if unknown := sorted(led.loc[led["sid"].isna(), "isin"]):
+        raise ValueError(f"ledger ISINs never traded: {', '.join(unknown[:5])}")
+    px = panel_raw[["sid", "date", "open", "close"]].sort_values("date")
+    led = led.sort_values("ex_date", ignore_index=True)
+    before = pd.merge_asof(led, px[["sid", "date", "close"]].rename(columns={"date": "ex_date"}), on="ex_date",
+                           by="sid", allow_exact_matches=False)          # the last close before the ex-date
+    on_day = led.merge(px, left_on=["sid", "ex_date"], right_on=["sid", "date"], how="left")
+    led = led.assign(p=before["close"].to_numpy(), open_ex=on_day["open"].to_numpy())
+    if (missing := led[led["p"].isna()]).size:
+        raise ValueError(f"no close before the ex-date for {missing[['isin', 'ex_date']].values.tolist()[:5]}")
+
+    a, b, p = led["ratio_num"], led["ratio_den"], led["p"]
+    f = pd.Series(1.0, index=led.index)
+    t = led["type"]
+    f[t.isin(["split", "consolidation"])] = b / a
+    f[t == "bonus"] = b / (a + b)
+    f[t == "rights"] = (b * p + a * led["cash"]) / (a + b) / p
+    # shortcut: a demerger's factor is the ex-date's opening (special pre-open) price over the last
+    # close; replace it with the company's cost-apportionment ratio when the ledger carries one.
+    f[t == "demerger"] = led["open_ex"] / p
+    div = led["cash"].where(t == "dividend", 0.0).fillna(0.0)
+    led = led.assign(f=f, div=div)
+    # several actions on one ex-date (a dividend with a bonus, say) compound
+    ev = led.groupby(["sid", "ex_date"]).agg(f=("f", "prod"), div=("div", "sum"), p=("p", "first"),
+                                             types=("type", lambda x: "+".join(sorted(x))))
+    ev["f_tr"] = ev["f"] - ev["div"] / ev["p"]
+    return ev.reset_index()[cols]

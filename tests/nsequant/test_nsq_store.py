@@ -1,0 +1,145 @@
+"""Phase 1: raw files → bronze → security master → as-of adjusted panel → reconciliation gate."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from nsequant import synth
+from nsequant.ingest import bhavcopy
+from nsequant.store import asof, bronze, reconcile
+
+DAYS = pd.bdate_range(synth.START, synth.END)
+
+
+@pytest.fixture(scope="module")
+def tables():
+    return synth.generate()
+
+
+@pytest.fixture(scope="module")
+def raw(tables, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("raw")
+    synth.write_raw(tables["bhav"], folder)
+    return bhavcopy.ingest(bhavcopy.files(folder))
+
+
+@pytest.fixture(scope="module")
+def panel(raw, tables):
+    return asof.Panel(raw, tables["corp_actions"])
+
+
+def test_raw_files_parse_back_to_the_generated_rows(raw, tables):
+    want = tables["bhav"].sort_values(["date", "isin"], ignore_index=True)
+    got = raw.sort_values(["date", "isin"], ignore_index=True)
+    assert len(got) == len(want)
+    for c in ("date", "isin", "symbol", "series"):
+        assert (got[c].to_numpy() == want[c].to_numpy()).all(), c
+    for c in ("open", "high", "low", "close", "prev_close", "volume", "value"):
+        assert np.allclose(got[c], want[c]), c
+    assert np.allclose(got["vwap"], want["vwap"], rtol=1e-3)     # value / volume, not the generator's vwap
+    eq = got["series"] == "EQ"
+    assert np.array_equal(got.loc[eq, "deliv_qty"], want.loc[eq, "deliv_qty"])
+    assert got.loc[~eq, "deliv_qty"].isna().all()                  # NSE prints "-" outside EQ
+
+
+def test_ingest_refuses_the_same_session_twice(tables, tmp_path):
+    paths = synth.write_raw(tables["bhav"][tables["bhav"]["date"] == DAYS[300]], tmp_path)
+    cm = [p for p in paths if "sec_bhavdata" not in str(p)]
+    with pytest.raises(ValueError):
+        bhavcopy.ingest(cm + cm)
+
+
+def test_bronze_roundtrip_and_a_reingested_session_replaces_the_old_one(raw, tmp_path):
+    bronze.write(raw, tmp_path)
+    back = bronze.read(tmp_path).sort_values(["date", "isin", "series"], ignore_index=True)
+    assert len(back) == len(raw) and np.allclose(back["close"], raw.sort_values(
+        ["date", "isin", "series"])["close"])
+    day = raw[raw["date"] == DAYS[10]].assign(close=1.0)
+    bronze.write(day, tmp_path)
+    again = bronze.read(tmp_path)
+    assert len(again) == len(raw)
+    assert (again.loc[again["date"] == DAYS[10], "close"] == 1.0).all()
+
+
+def test_master_links_isin_changes_and_keeps_renames_delistings_and_spinoffs_apart(panel):
+    h = panel.handoffs
+    assert set(zip(h["old_isin"], h["isin"])) == {(synth.isin(1), synth.isin(1, 2)),
+                                                  (synth.isin(5), synth.isin(5, 2))}
+    assert h["explained"].all()
+    m = panel.master
+    assert m["sid"].nunique() == 61
+    k, t, new = synth.RENAME
+    renamed = m[m["sid"] == synth.isin(k)]
+    assert list(renamed["symbol"]) == [f"SYN{k:03d}", new]
+    assert renamed["valid_from"].iloc[1] == DAYS[t]
+    assert m.loc[m["isin"] == synth.isin(60), "sid"].item() == synth.isin(60)   # the demerged child
+    assert m.loc[m["sid"] == synth.isin(synth.DELIST[0]), "valid_to"].max() == DAYS[synth.DELIST[2]]
+
+
+def test_total_adjusted_closes_track_the_true_total_return(panel, tables):
+    adj = panel.get(adjust="total")
+    t = tables["truth"].rename(columns={"security": "sid"})
+    b = adj.merge(t[["date", "sid", "tr"]], on=["date", "sid"])
+    assert len(b) == len(adj)
+    ratio = b["close"] / b["tr"]
+    spread = ratio.groupby(b["sid"]).agg(lambda r: r.max() / r.min() - 1)
+    assert (spread < 2e-4).all(), spread[spread >= 2e-4]   # demerger open is rounded to the paisa
+
+
+def test_price_adjustment_leaves_dividends_in_and_shares_move_the_other_way(panel, tables):
+    raw, price = panel.get(adjust="none"), panel.get(adjust="price")
+    sid = synth.isin(1)                              # the 1→5 split
+    ex = tables["corp_actions"].query("type == 'split'")["ex_date"].item()
+    r, p = (x[(x["sid"] == sid) & (x["date"] < ex)] for x in (raw, price))
+    assert np.allclose(p["close"], r["close"] * 0.2) and np.allclose(p["volume"], r["volume"] * 5)
+    div_sid = synth.isin(4)
+    assert np.allclose(price.loc[price["sid"] == div_sid, "close"], raw.loc[raw["sid"] == div_sid, "close"])
+
+
+def test_asof_sees_neither_later_rows_nor_later_splits(panel, tables):
+    ex = tables["corp_actions"].query("type == 'split'")["ex_date"].item()
+    before = ex - pd.Timedelta(days=1)
+    seen = panel.get(asof=before, adjust="total")
+    assert seen["date"].max() <= before
+    raw = panel.get(asof=before, adjust="none")
+    one = seen["sid"] == synth.isin(1)
+    assert np.allclose(seen.loc[one, "close"], raw.loc[raw["sid"] == synth.isin(1), "close"])
+
+
+def test_gate_passes_on_the_synthetic_panel(panel):
+    r = reconcile.check(panel, canaries={"SYN008": str(DAYS[synth.DELIST[2]].date()), "SYN007N": None})
+    assert r["passed"], r
+    assert r["securities"] == 61 and r["events"] == 7
+
+
+def test_gate_fails_without_the_split_row(raw, tables):
+    ca = tables["corp_actions"]
+    r = reconcile.check(asof.Panel(raw, ca[ca["type"] != "split"]))
+    assert not r["gates"]["isin_changes_explained"] and not r["gates"]["no_unexplained_jumps"]
+    assert not r["passed"]
+
+
+def test_gate_fails_on_a_wrong_bonus_ratio(raw, tables):
+    ca = tables["corp_actions"].copy()
+    ca.loc[ca["type"] == "bonus", "ratio_num"] = 3          # 3:1 instead of 1:1
+    r = reconcile.check(asof.Panel(raw, ca))
+    assert not r["gates"]["event_factors_plausible"] and not r["passed"]
+
+
+def test_gate_fails_when_a_canary_is_missing_or_ends_early(panel):
+    r = reconcile.check(panel, canaries={"NOSUCH": None, "SYN008": str(DAYS[400].date())})
+    assert not r["gates"]["canaries_present"]
+    assert r["canaries"]["NOSUCH"]["last_seen"] is None
+
+
+def test_cli_ingest_then_check(tables, tmp_path, capsys):
+    from nsequant import cli
+    synth.write_raw(tables["bhav"], tmp_path / "raw")
+    tables["corp_actions"].to_csv(tmp_path / "ca.csv", index=False)
+    assert cli.main(["ingest", str(tmp_path / "raw"), str(tmp_path / "bronze")]) == 0
+    capsys.readouterr()
+    assert cli.main(["check", str(tmp_path / "bronze"), "--ledger", str(tmp_path / "ca.csv"),
+                     "--canary", f"SYN008={DAYS[synth.DELIST[2]].date()}"]) == 0
+    assert '"passed": true' in capsys.readouterr().out
+    assert cli.main(["check", str(tmp_path / "bronze"), "--ledger", str(tmp_path / "ca.csv"),
+                     "--canary", "NOSUCH"]) == 1

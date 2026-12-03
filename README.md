@@ -75,7 +75,7 @@ and [alpaca-py](https://github.com/alpacahq/alpaca-py) for the US paper broker.
 - The paper trial so far: `.venv/bin/swingbot-momentum report`
 - Its rules and pass bar: [docs/research/momentum-paper-trial.md](docs/research/momentum-paper-trial.md)
 - Every study tried: [docs/research/trials-ledger.md](docs/research/trials-ledger.md)
-- The rebuild under way (`src/nsequant`; phase 0 of 6 done, phase 1 next): [docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)
+- The rebuild under way (`src/nsequant`; phase 0 of 6 done; phase 1 built and tested on synthetic data, waiting on licensed NSE history): [docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)
 
 ## Technical reference
 

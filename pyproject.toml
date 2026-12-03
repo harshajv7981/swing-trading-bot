@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "NSE swing trading toolkit: risk rules, paper broker, Dhan sandbox adapter, the mid-cap momentum paper trial, and the US/Alpaca paper adapter."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["pandas>=2.0", "numpy>=1.24"]
+dependencies = ["pandas>=2.0", "numpy>=1.24", "pyarrow>=15"]  # pyarrow: nsequant's Parquet store
 
 [project.optional-dependencies]
 data = ["yfinance>=0.2"]
@@ -36,6 +36,7 @@ swingbot-markets = "swingbot.markets.cli:main"
 swingbot-us-momentum = "swingbot.us_momentum:main"
 swingbot-us-research = "swingbot.us_research:main"
 swingbot-real = "swingbot.realpos:main"
+nsq = "nsequant.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
