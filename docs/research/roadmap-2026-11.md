@@ -196,7 +196,7 @@ through a pre-registration and a ledger row first.
     on the fund's back-calculated 2010–22 history.
   - In the 49 live months M6 led by 10.7 points.
   - The fund's drawdowns were shallower in every window.
-- **Build 3:** pre-registered ([survivorship-free-m6-prereg.md](survivorship-free-m6-prereg.md)).
+- **Build 3:** pre-registered (that plan was removed on 2026-12-04 for the nsequant rebuild; it is in git history).
   The judged re-run was dropped: the backfill would break NSE's ban on
   automated collection. The IIMA cross-check ran. Indian momentum survives
   survivorship adjustment (WML t +3.6, 2010–25), but it tracks M6 only weakly

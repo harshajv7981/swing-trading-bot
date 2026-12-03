@@ -42,7 +42,7 @@ replays use **the last 5 years only**, not 2010 onward.
 | 2026-11-14 | [Rank-buffer M6 (R40)](rank-buffer-prereg.md) | Fail (2010–19 after tax -0.6 pt vs M6, t 1.6); adds 1 momentum trial, N 87 → 88 |
 | 2026-11-16 | [Momentum across the whole NSE market](momentum-whole-market-prereg.md) | Fail (W1 and W2 M6 discovery t 1.1 and 1.2); mid M6 reference t slipped to 1.7 on revised data; adds 4 momentum trials, N 88 → 92 |
 | 2026-11-17 | [Stop-losses on M6 (2× and 3× ATR)](m6-stop-loss-prereg.md) | Fail (S2 and S3 deepen the drawdown and cost 11–13 pts a year after tax); adds 2 momentum trials, N 92 → 94 |
-| 2026-11-14 | [Survivorship-free M6](survivorship-free-m6-prereg.md) | Judged test not run (NSE bulk data declined); IIMA cross-check: momentum survives survivorship, weak link to M6 (adds 0 rules) |
+| 2026-11-14 | Survivorship-free M6 (plan removed 2026-12-04, in git history) | Judged test not run (NSE bulk data declined); IIMA cross-check: momentum survives survivorship, weak link to M6 (adds 0 rules) |
 | 2026-12-03 | [The October 2027 list: which method goes to the adviser](oct-2027-race-prereg.md) | Pending: judged at the October 2027 booking; each entrant keeps its own row |
 | 2026-12-03 | [Q20: mid-cap quality screen, forward only](quality-screen-prereg.md) | Pending: forward-only entrant in the October 2027 race; no backtest |
 
