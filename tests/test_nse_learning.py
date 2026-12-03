@@ -68,3 +68,33 @@ def test_no_shadow_skill_means_no_shadow_picks(tmp_path):
 
 def test_known_2025_calendar_is_reused():  # keeps the import honest for readers of this file
     assert KNOWN_2025.knows(2025)
+
+
+def test_shadow_months_are_scored_after_costs_on_what_changed(tmp_path):
+    write_stocks(tmp_path / "d", end="2025-09-30")
+    state = tmp_path / "state"
+    s = Skills(state)
+    key = s.propose("nse", "nse-momentum", {"lookback": 3, "n": 2}, "test", ["a lesson"], owner="Harsha")
+    to_shadow(s, key)
+    ledger = state / "momentum_trial.json"
+    momentum.update(tmp_path / "d", ledger, NSECalendar({2025: set()}), start="2025-07-01")
+    jul, aug, _ = json.loads(ledger.read_text())["months"]
+    px, _ = momentum.load(tmp_path / "d", since="2023-01-01")
+    me = nse_month_ends(px)
+
+    def gross(names, t0, t1):
+        return sum(me.at[pd.Timestamp(t1), n] / me.at[pd.Timestamp(t0), n] - 1 for n in names) / len(names)
+
+    def cost(names, before):
+        return momentum.COST_SIDE * len(set(names) ^ set(before)) / len(names)
+
+    rec = s.all("nse")[key]["shadow"]
+    # July is both lists' first month: each is bought from cash, one side on all of it.
+    assert rec["2025-07"]["ret"] == pytest.approx(gross(jul["shadow"][key], jul["date"], aug["date"])
+                                                 - momentum.COST_SIDE)
+    assert rec["2025-07"]["current"] == pytest.approx(gross(jul["picks"], jul["date"], aug["date"])
+                                                     - momentum.COST_SIDE)
+    assert rec["2025-08"]["ret"] == pytest.approx(gross(aug["shadow"][key], aug["date"], "2025-09-30")
+                                                 - cost(aug["shadow"][key], jul["shadow"][key]))
+    assert rec["2025-08"]["current"] == pytest.approx(gross(aug["picks"], aug["date"], "2025-09-30")
+                                                     - cost(aug["picks"], jul["picks"]))

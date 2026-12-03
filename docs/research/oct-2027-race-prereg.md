@@ -37,8 +37,8 @@ months by October.
 The same way for all, on forward months only (a backtest never counts here):
 equal weight across the method's list, month-end close to month-end close,
 less 0.20% a side on the part of the list that changed. This is how the
-learning loop already scores shadow picks, plus costs, which it does not
-yet charge. M6 is scored this way too, beside its own paper ledger.
+learning loop scores shadow picks (costs added 2026-12-03, before any NSE
+shadow month settled). M6 is scored this way too, beside its own paper ledger.
 
 ## The rule, applied at the October 2027 booking
 
@@ -72,7 +72,6 @@ settles would be a new pre-registration, counted in the ledger.
 
 ## Still to build
 
-- Cost charging in the shadow scoring.
 - Scoring entrants that are not momentum versions (the skill registry ranks
   momentum versions only today).
 - The brief's side-by-side table of entrants.
