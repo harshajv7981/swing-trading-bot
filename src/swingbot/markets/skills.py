@@ -275,9 +275,12 @@ class NseMembers:
 def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict, month: dict) -> dict:
     """Step 8 for NSE: settle last month's shadow picks, then pick this month's. No orders.
 
-    Shadow picks and the trial's own picks are scored the same way (equal weight,
-    close to close, before costs), so they compare like with like."""
-    from ..momentum import select
+    Shadow picks and the trial's own picks are scored the same way, so they compare like
+    with like: equal weight, close to close, less 0.20% a side on the part of the list
+    that changed at the month-end it was picked (all of it for a list's first month).
+    Costs were added 2026-12-03, before any NSE shadow month had settled
+    (docs/research/oct-2027-race-prereg.md)."""
+    from ..momentum import COST_SIDE, select
     from ..us_momentum import rank
 
     in_shadow = {k: v for k, v in skills.all("nse").items() if v["status"] == "shadow"}
@@ -292,9 +295,15 @@ def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict
                  if s in m.columns and pd.notna(m.at[t0, s]) and pd.notna(m.at[asof, s])]
             return float(sum(r) / len(r)) if r else 0.0
 
+        def cost(names: list[str], before: list[str] | None) -> float:
+            return COST_SIDE * len(set(names) ^ set(before or [])) / len(names) if names else 0.0
+
+        older = prev[-2] if len(prev) > 1 else {}
+        trial = ew(prev[-1]["picks"]) - cost(prev[-1]["picks"], older.get("picks"))
         for key, names in prev[-1]["shadow"].items():
             if key in in_shadow:
-                skills.record_shadow("nse", key, prev[-1]["date"][:7], ew(names), ew(prev[-1]["picks"]))
+                held = (older.get("shadow") or {}).get(key)
+                skills.record_shadow("nse", key, prev[-1]["date"][:7], ew(names) - cost(names, held), trial)
     if not in_shadow:
         return {}
     bucket = select(px, val, asof)[0]
