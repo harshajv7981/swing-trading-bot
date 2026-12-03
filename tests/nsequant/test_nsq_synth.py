@@ -41,7 +41,8 @@ def test_every_planted_kind_is_there(tables):
     assert set(tables["corp_actions"]["type"]) == {"split", "bonus", "rights", "dividend", "consolidation",
                                                    "demerger"}
     assert {"delisted", "series_be", "rename", "suspended", "listing", "upper_lock", "lower_lock"} <= kinds
-    assert tables["bhav"]["isin"].nunique() == 61
+    assert tables["truth"]["security"].nunique() == 61
+    assert tables["bhav"]["isin"].nunique() == 63   # the split and the consolidation each bring a new ISIN
 
 
 def test_ohlc_volume_sane(tables):
@@ -54,7 +55,7 @@ def test_ohlc_volume_sane(tables):
 
 def test_exactly_the_planted_circuit_locks_meet_the_lock_rule(tables):
     b = tables["bhav"].merge(tables["truth"], on=["date", "isin"])
-    ret = b["close"] / b["prev_close"] - 1
+    ret = b["close"] / (b["prev_close"] * b["f"] - b["div"]) - 1   # the economic move, not the ex-date jump
     up = (b["close"] == b["high"]) & (ret >= b["band"] - 0.0005)
     down = (b["close"] == b["low"]) & (ret <= 0.0005 - b["band"])
     found = set(zip(b.loc[up | down, "isin"], b.loc[up | down, "date"]))
@@ -63,21 +64,24 @@ def test_exactly_the_planted_circuit_locks_meet_the_lock_rule(tables):
     assert len(planted) == 5 and found == planted
 
 
-def test_prev_close_is_rebased_only_on_price_factor_ex_dates(tables):
+def test_prev_close_is_never_rebased_and_isin_changes_on_split_and_consolidation(tables):
     b = tables["bhav"].merge(tables["truth"], on=["date", "isin"])
-    b["last"] = b.groupby("isin")["close"].shift()
-    b = b.dropna(subset=["last"])
-    event = b["f"] != 1
-    assert event.sum() == 5   # split, bonus, rights, consolidation, demerger (not the dividends)
-    assert np.allclose(b.loc[event, "prev_close"] / b.loc[event, "last"], b.loc[event, "f"], rtol=0.005)
-    assert (b.loc[~event, "prev_close"] == b.loc[~event, "last"]).all()
+    for col in ("close", "isin"):
+        b[f"last_{col}"] = b.groupby("security")[col].shift()
+    b = b.dropna(subset=["last_close"])
+    assert (b["f"] != 1).sum() == 5   # split, bonus, rights, consolidation, demerger (not the dividends)
+    assert (b["prev_close"] == b["last_close"]).all()
+    changed = b.loc[b["isin"] != b["last_isin"], ["last_isin", "date"]]
+    ca = tables["corp_actions"]
+    assert set(zip(changed["last_isin"], changed["date"])) == set(
+        zip(*ca.loc[ca["type"].isin(["split", "consolidation"]), ["isin", "ex_date"]].values.T))
 
 
 def test_truth_is_recoverable_from_raw_rows_and_ledger(tables):
     b = tables["bhav"].merge(tables["truth"], on=["date", "isin"])
-    b["last"] = b.groupby("isin")["close"].shift()
+    b["last"] = b.groupby("security")["close"].shift()
     step = (b["close"] / (b["last"] * b["f"] - b["div"])).fillna(1.0)
-    rebuilt = step.groupby(b["isin"]).cumprod() * (b.groupby("isin")["tr"].transform("first"))
+    rebuilt = step.groupby(b["security"]).cumprod() * (b.groupby("security")["tr"].transform("first"))
     assert np.allclose(rebuilt, b["tr"], rtol=1e-12)
 
 

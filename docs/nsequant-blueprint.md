@@ -125,7 +125,7 @@ Everything else is replaced.
 | Ticker string as identity | **ISIN-keyed security master** (SCD2: `isin, symbol, series, valid_from, valid_to, listing_date, delisting_date, face_value`). Renames are rows; one ISIN is one series. |
 | `adjust_jumps` inference | **A corporate-action ledger** (`isin, ex_date, type ∈ {split, bonus, rights, demerger, dividend, consolidation}, ratio_num, ratio_den, cash, source, recorded_at`). Price factor per Equation (1), applied **on read**. Dividends feed a total-return factor. |
 | Price returns | **Total returns** (dividends reinvested at the ex-date close). Benchmarks are NSE TRI series. |
-| One CSV per symbol | **A Parquet medallion store** queried through DuckDB and Polars (spec in §4.2). |
+| One CSV per symbol | **A Parquet medallion store** queried through DuckDB and Polars (spec in §4.2). P1 ships it with pandas and pyarrow, already dependencies; Polars/DuckDB come in when a query is too slow. |
 
 Adjustment factor for an event on ex-date `e`, applied to every bar before `e`:
 
@@ -138,7 +138,13 @@ Adjustment factor for an event on ex-date `e`, applied to every bar before `e`:
      adjusted price:                 P̃_i,s = P_i,s · F_i(s | asof)
 ```
 
-**Reconciliation guard.** On each ex-date NSE re-bases the previous close: `PREVCLOSE` in the old layout, `PrvsClsgPric` in UDiFF. So `f̂_e = PREVCLOSE_e / CLOSE_{e−1}` is an independent measurement. Assert `|f̂_e / f_e − 1| < 0.5%` for every ledger event. Any session where `|PREVCLOSE_t / CLOSE_{t−1} − 1| > 0.5%` and no ledger event exists becomes a **missing-event exception** that blocks the build.
+**Reconciliation guard (amended in P1 after reading real files).** This section first assumed NSE re-bases the previous close on an ex-date. It does not: in the UDiFF files of 26 Oct–30 Nov 2026, `PrvsClsgPric` equals the unadjusted last close on every consecutive session, ex-dates included. What does change is the ISIN: a split or consolidation gives the stock a new one (GNRL went from INE207H01018 to INE207H01026 on its 10:1 split, 5 Nov 2026). With no published factor to compare against, the gate (`store/reconcile.py`) checks:
+
+1. **Coverage:** every equity (date, ISIN) in bronze is a panel row.
+2. **ISIN changes explained:** every ISIN that takes over from another under the same symbol is named as `new_isin` by a ledger split or consolidation. A takeover with no ledger row is an exception.
+3. **Ledger factors plausible:** on each ex-date the total-return-adjusted move from the last close is within ±25% (past the widest 20% band). A wrong ratio moves the series 50% or more. At least 99.9% of events pass.
+4. **No unexplained jumps:** no adjusted daily move beyond ±35% on a day without a ledger event, except dates on a hand-reviewed, committed allow-list.
+5. **Canaries:** each named symbol is present through its expected last session.
 
 ### 3.2 Universe and liquidity
 
@@ -207,7 +213,7 @@ flowchart TD
   R --> B[bronze/: parsed per-day Parquet<br/>schema-validated with pandera]
   B --> M[silver/master: ISIN SCD2]
   B --> C[silver/corp_actions ledger]
-  C --> REC{PREVCLOSE<br/>reconciliation gate}
+  C --> REC{reconciliation gate<br/>ISIN changes, ex-date moves, jumps}
   REC -- pass --> P[silver/panel: raw OHLCV + VWAP + deliv<br/>keyed isin,date]
   P --> ADJ[asof adjust-on-read API<br/>DuckDB views + Polars]
   M --> ADJ
@@ -253,7 +259,7 @@ Libraries: Python 3.12, `uv` (locked), `polars`, `duckdb`, `pyarrow`, `pandera`,
 
 **M1 `ingest/`.** One fetcher per source, idempotent per date, rate-limited, writing to `raw/` only. The historical backfill comes from the licensed delivery. Nightly fetches run on the Mac only: NSE data never goes into GitHub Actions or git (the repo's existing rule).
 
-**M2 `store/`.** `master.py` (SCD2 build from the security master plus rename circulars), `corp_actions.py` (ledger plus the Equation (1) factors), `reconcile.py` (the PREVCLOSE gate), and `asof.py`:
+**M2 `store/`.** `master.py` (SCD2 build from the security master plus rename circulars), `corp_actions.py` (ledger plus the Equation (1) factors), `reconcile.py` (the §3.1 gate), and `asof.py`:
 
 ```python
 panel(fields, start, end, asof, adjust="price"|"total"|"none") -> pl.LazyFrame   # factors use events with ex_date ≤ asof only
@@ -263,6 +269,7 @@ filings(kind, start, end, asof)  -> rows with published_at ≤ asof (IST, to the
 **M3 `universe/`.** The §3.2 mask. Circuit-lock test per session:
 
 ```
+     (PREVCLOSE is not re-based on an ex-date: there, use PREVCLOSE · f_e − D in its place)
 (2)  band_i,t     = the smallest b ∈ {2,5,10,20}% with |CLOSE/PREVCLOSE − 1| ≤ b + 0.05%, carried as max over the last 20 sessions
      upper_lock   = (CLOSE = HIGH) ∧ (CLOSE/PREVCLOSE − 1 ≥ band − 0.05%)
      lower_lock   = (CLOSE = LOW)  ∧ (CLOSE/PREVCLOSE − 1 ≤ −band + 0.05%)
@@ -374,7 +381,7 @@ Plus a tearsheet and a `run_manifest.json`. A human or adviser places orders by 
 | **Label overlap leaking into training** | CPCV purge of 20 sessions plus a 10-session embargo, and uniqueness sample weights. **Permuted-label test:** on shuffled labels the model's OOS rank IC must lie within ±2 s.e. of 0. |
 | **Same-bar fills** | Fills only at `VWAP_{t+1}`. **Future-shift test:** shifting all signals one extra session forward must not *raise* Sharpe by more than noise (a jump means fills are using signal-day information). |
 | **Survivorship** | The universe is built from the panel, never from current lists. Coverage gate: every ISIN in any raw bhavcopy appears in the panel. A canary list (DHFL, JETAIRWAYS, SATYAMCOMP, RCOM, YESBANK pre-reconstruction) must be present through its last trading day. |
-| **Split/bonus discontinuities** | PREVCLOSE reconciliation (§3.1). Also: no adjusted `|r| > 35%` without a ledger event or a filing on that date (a residual exception list, reviewed by hand and committed). |
+| **Split/bonus discontinuities** | The §3.1 gate: ISIN changes explained by the ledger, ex-date moves plausible. Also: no adjusted `|r| > 35%` without a ledger event or a filing on that date (a residual exception list, reviewed by hand and committed). |
 | **Illiquid or circuit-locked names** | Entry filters; the lock-aware optimiser constraints; simulator roll-over; the capacity cap; partial fills. |
 | **Regime decay** | Monthly retraining; a rolling 52-week OOS rank-IC monitor. If IC_52w < 0 **and** its t < −1, Stage-1 weight shifts to the null composite until IC_26w > 0. Volatility targeting and the bear brake bound drawdowns. |
 | **Multiple testing / selection** | Every evaluated config is written to `validate/registry.parquet` (hash, timestamp, metrics). DSR uses N = registry rows + 94. Without a registry row, a config cannot be promoted (enforced in the CLI). |
@@ -436,7 +443,7 @@ swing-trading-bot/
 | Phase | Deliverables | Verification | Acceptance gate (all must hold) |
 |---|---|---|---|
 | **P0 Scaffold** | `nsequant` skeleton, uv lock, CI on synthetic fixtures only, `run_manifest`, cost schedule, calendar port | `pytest` green; two CI runs give identical output hashes | Determinism hash test passes; fixture generator plants ≥ 1 of each corporate-action type, a delisting and 5 circuit locks |
-| **P1 Data layer** | Licensed 2014–2026 history ingested; nightly fetch; master (SCD2); CA ledger; PREVCLOSE reconciliation; `asof` API | Schema (pandera); reconciliation report; canary list; coverage vs raw | 100% of raw ISIN-days in the panel; ≥ 99.9% of CA events reconcile within 0.5%; 0 unexplained adjusted `|r| > 35%` days; every canary present through its last session; as-of adjustment test passes |
+| **P1 Data layer** | Licensed 2014–2026 history ingested; nightly fetch; master (SCD2); CA ledger; reconciliation gate (§3.1, amended); `asof` API | Schema (pandera); reconciliation report; canary list; coverage vs raw | 100% of raw ISIN-days in the panel; every ISIN change explained by a ledger split or consolidation; ≥ 99.9% of CA events with an adjusted ex-date move within ±25%; 0 unexplained adjusted `|r| > 35%` days; every canary present through its last session; as-of adjustment test passes |
 | **P2 Simulator + costs + baseline** | Universe builder, cost/tax model, daily simulator, M6 and the null composite run through the engine | Golden test: engine fed eod2_data reproduces the repo's M6 monthly series (same-close fills mode) within 0.05%/month; hand-computed fee test against a real contract note | Golden test passes; **survivorship-free M6 result recorded** (closes the open `survivorship-free-m6-prereg.md` bar); cost model within ₹1 of the contract note |
 | **P3 Features + labels** | 7 feature themes, labels, uniqueness weights, feature registry | As-of invariance (200 samples + Hypothesis); single-feature rank IC table by theme in dev | Invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with a dev IC above 0.15 (a leakage tripwire, checked by hand) |
 | **P4 Models + CPCV** | Stage 1, Stage 2, ensemble, monitor, CPCV harness, registry, stats | Permuted-label test; CPCV report with 9 paths | Permuted IC within ±2 s.e. of 0; Stage-1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; Stage 1 beats the null composite's IC in ≥ 7 of 9 paths; Stage 2 kept only if it raises the median path net Sharpe by ≥ 0.1 |
