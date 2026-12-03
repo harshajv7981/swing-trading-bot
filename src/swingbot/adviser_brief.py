@@ -37,7 +37,7 @@ EVIDENCE = """\
   over 2010–2026, but led it over the 49 months since that index launched. By the rule fixed beforehand,
   the fund wins (passive-twin-prereg.md).
 - **Missing data:** companies that were later delisted are absent from the price history, which flatters
-  a mid-cap rule. The size of that effect is unmeasured (survivorship-free-m6-prereg.md).
+  a mid-cap rule. The size of that effect is unmeasured.
 - **Turnover:** about half the list changes each month, so nearly every gain is short-term."""
 
 QUESTIONS = """\

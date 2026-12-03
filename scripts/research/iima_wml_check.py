@@ -1,4 +1,4 @@
-"""M6's excess against IIMA's survivorship-adjusted momentum factor (docs/research/survivorship-free-m6-prereg.md).
+"""M6's excess against IIMA's survivorship-adjusted momentum factor.
 
     python scripts/research/iima_wml_check.py data/raw/eod2_data/daily data/raw/indices/iima_4f_monthly_sba.csv
 
