@@ -277,6 +277,8 @@ filings(kind, start, end, asof)  -> rows with published_at ≤ asof (IST, to the
 
 Live runs use NSE's published `sec_list` price band instead of the inferred band.
 
+*As built in P2 (`universe.py`):* the inferred band is carried as the max over 250 sessions, not 20, and the ASM/GSM history proxy "band ≤ 5%" is left out. A band inferred from moves cannot tell a calm large cap from a 5%-band stock; both come back when NSE's band file is in the data. A session after listing with no row counts as a zero-volume day.
+
 **M4 `labels/`.**
 
 ```
