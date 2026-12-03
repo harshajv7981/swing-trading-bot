@@ -205,7 +205,8 @@ def _run(args) -> int:
                 members = Membership.from_json(json.loads((args.panel / "membership.json").read_text()))
                 sha = manifest["sha256"][:16]
             for key, v in sk.all(args.market).items():
-                if v["status"] == "candidate" and not any(r["panel"] == sha for r in v["replays"]):
+                if v["status"] == "candidate" and v["params"].get("kind") != "quality" \
+                        and not any(r["panel"] == sha for r in v["replays"]):
                     r = sk.replay(args.market, key, daily, members, sha)
                     print(f"{key}: {r['verdict']} {'; '.join(r['why'])}")
             print(show(sk, args.market))

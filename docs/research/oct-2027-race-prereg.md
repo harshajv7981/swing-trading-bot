@@ -24,6 +24,14 @@ and 94 momentum versions are already in the [trials ledger](trials-ledger.md).
   quality screen, or momentum outside the mid-cap bucket). Each needs its own
   pre-registration and pass on the last 5 years first, and a row in the
   trials ledger.
+  **Amended 2026-12-03 (Harsha's decision), before any challenger month
+  settled:** a method built on company figures that have no point-in-time
+  history here (only today's values exist) may enter on its written
+  pre-registration alone, without the 5-year test, because a backtest on
+  today's figures would use what nobody knew at the time. Its figures are
+  recorded at each month-end and only those are used, so its forward record
+  is clean. The brief marks it "no backtest". It clears the same bar as
+  everyone else.
 - **TradingAgents** only if it passes its own bar
   ([tradingagents-paper-test.md](tradingagents-paper-test.md)) and is then
   turned into a monthly 20-stock list.
@@ -72,6 +80,4 @@ settles would be a new pre-registration, counted in the ledger.
 
 ## Still to build
 
-- Scoring entrants that are not momentum versions (the skill registry ranks
-  momentum versions only today).
 - The brief's side-by-side table of entrants.
