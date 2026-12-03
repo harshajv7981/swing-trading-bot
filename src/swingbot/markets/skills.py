@@ -48,6 +48,10 @@ BASELINE = {
     "us": ("us-momentum", "docs/research/us-momentum-prereg.md"),
     "nse": ("nse-momentum", "docs/research/momentum-paper-trial.md"),
 }
+# Q20 (docs/research/quality-screen-prereg.md): picks by company figures, not price, so it has
+# its own settings, picks in `swingbot.quality`, and enters shadow without a replay (forward only).
+QUALITY = {"kind": "quality", "n": 20, "max_de": 100.0}
+KINDS = {("nse", "nse-quality"): QUALITY}
 SHADOW_MONTHS = 6
 MAX_EXTRA_FALL = 0.05
 MIN_YEAR_SHARE = 0.6
@@ -119,14 +123,15 @@ class Skills:
         return next((k for k, v in self.all(market).items() if v["name"] == name and v["status"] == "approved"), None)
 
     def propose(self, market: str, name: str, params: dict, reason: str, evidence: list[str], owner: str) -> str:
-        unknown = set(params) - set(DEFAULTS[market])
+        base = KINDS.get((market, name), DEFAULTS[market])
+        unknown = set(params) - set(base)
         if unknown:
-            raise SkillRefused(f"unknown setting(s) {', '.join(sorted(unknown))}; known: {', '.join(DEFAULTS[market])}")
+            raise SkillRefused(f"unknown setting(s) {', '.join(sorted(unknown))}; known: {', '.join(base)}")
         if market == "nse" and params.get("trend_gate"):
             raise SkillRefused("NSE has no trend gate yet: there is no tested NSE market filter to use")
         if not evidence:
             raise SkillRefused("a candidate needs evidence: a study, a lesson or an episode")
-        full = {**DEFAULTS[market], **params}
+        full = {**base, **params}
         skills = self.all(market)
         for k, v in skills.items():
             if v["name"] == name and v["params"] == full and v["status"] not in ("retired", "rejected"):
@@ -164,6 +169,8 @@ class Skills:
 
         skills = self.all(market)
         cand = skills[key]
+        if cand["params"].get("kind") == "quality":
+            raise SkillRefused(f"{key} picks by company figures with no history: it is forward only, no replay")
         cur_key = self.approved(market, cand["name"])
         if cur_key is None:
             raise SkillRefused(f"no approved {cand['name']} to compare with")
@@ -219,7 +226,8 @@ class Skills:
         if action == "shadow":
             if status != "candidate":
                 raise SkillRefused(f"{key} is {status}; only a candidate goes to shadow")
-            if not rec["replays"] or rec["replays"][-1]["verdict"] != "pass":
+            forward_only = rec["params"].get("kind") == "quality"   # no history to replay on
+            if not forward_only and (not rec["replays"] or rec["replays"][-1]["verdict"] != "pass"):
                 raise SkillRefused(f"{key} needs a passing replay first")
             new = "shadow"
         elif action == "approve":
@@ -284,6 +292,7 @@ def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict
     from ..us_momentum import rank
 
     in_shadow = {k: v for k, v in skills.all("nse").items() if v["status"] == "shadow"}
+    by_price = {k: v for k, v in in_shadow.items() if v["params"].get("kind", "momentum") == "momentum"}
     m = nse_month_ends(px)
     asof = pd.Timestamp(month["date"])
     prev = [x for x in ledger["months"] if x["date"] < month["date"]]
@@ -304,11 +313,11 @@ def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict
             if key in in_shadow:
                 held = (older.get("shadow") or {}).get(key)
                 skills.record_shadow("nse", key, prev[-1]["date"][:7], ew(names) - cost(names, held), trial)
-    if not in_shadow:
+    if not by_price:   # quality skills pick later the same night, from figures (`swingbot.quality`)
         return {}
     bucket = select(px, val, asof)[0]
     return {k: rank(m, asof, bucket, v["params"]["n"], v["params"]["lookback"], v["params"]["skip"])[0]
-            for k, v in in_shadow.items()}
+            for k, v in by_price.items()}
 
 
 def show(skills: Skills, market: str) -> str:
@@ -319,6 +328,8 @@ def show(skills: Skills, market: str) -> str:
         rp = (f"{r['verdict']}: {r['candidate']['cagr']:+.1%} vs {r['current']['cagr']:+.1%} a year, "
               f"{r['years_won']}/{r['years']} years" if r else "")
         p = v["params"]
-        lines.append(f"| {k} | {v['status']} | {p['lookback']}-{p['skip']}, top {p['n']}, band {p['band']:g}"
-                     f"{', trend gate' if p['trend_gate'] else ''} | {rp} | {len(v['shadow'])} | {v['reason']} |")
+        how = (f"quality: top {p['n']} by return on equity, debt/equity <= {p['max_de']:g}, no backtest"
+               if p.get("kind") == "quality" else
+               f"{p['lookback']}-{p['skip']}, top {p['n']}, band {p['band']:g}{', trend gate' if p['trend_gate'] else ''}")
+        lines.append(f"| {k} | {v['status']} | {how} | {rp} | {len(v['shadow'])} | {v['reason']} |")
     return "\n".join(lines) + "\n"

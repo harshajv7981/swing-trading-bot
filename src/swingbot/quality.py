@@ -1,0 +1,86 @@
+"""Q20, the mid-cap quality screen (docs/research/quality-screen-prereg.md), forward only.
+
+    python -m swingbot.quality [--ledger data/state/momentum_trial.json]
+
+Run by the Mac's nightly job after `swingbot-momentum update`. For the newest booked
+month-end it takes Yahoo's figures for that month's mid-cap bucket once, saves them with
+the time they were taken (`<state>/markets/nse/fundamentals/YYYY-MM.json`), and adds the
+pick of every quality skill in shadow to the month's shadow lists. The next booking
+settles them like any shadow pick. Only figures taken within FRESH_DAYS of the month-end
+are used; a month without them has no Q20 list.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from .markets.skills import Skills
+from .momentum import LEDGER
+
+FRESH_DAYS = 3
+FIELDS = {"returnOnEquity": "roe", "debtToEquity": "de", "sector": "sector", "mostRecentQuarter": "quarter"}
+
+
+def yahoo(sym: str) -> dict:
+    import yfinance as yf
+    info = yf.Ticker(f"{sym}.NS").info or {}
+    return {short: info.get(key) for key, short in FIELDS.items()}
+
+
+def take(names: list[str], fetch=yahoo) -> dict[str, dict]:
+    out = {}
+    for s in names:
+        try:
+            out[s] = fetch(s)
+        except Exception as e:  # noqa: BLE001 - one stock's failure leaves it out, not the month
+            out[s] = {"error": str(e)[:200]}
+    return out
+
+
+def picks(figures: dict[str, dict], n: int, max_de: float) -> list[str]:
+    keep = {s: f["roe"] for s, f in figures.items()
+            if isinstance(f.get("roe"), (int, float)) and isinstance(f.get("de"), (int, float))
+            and f["de"] <= max_de and f.get("sector") != "Financial Services"}
+    return sorted(keep, key=lambda s: (-keep[s], s))[:n]
+
+
+def run(ledger_path: Path = LEDGER, today: date | None = None, fetch=yahoo) -> str:
+    state = Path(ledger_path).parent
+    quality = {k: v for k, v in Skills(state).all("nse").items()
+               if v["status"] == "shadow" and v["params"].get("kind") == "quality"}
+    if not quality or not Path(ledger_path).exists():
+        return "quality: no quality skill in shadow"
+    ledger = json.loads(Path(ledger_path).read_text())
+    month = ledger["months"][-1]
+    todo = [k for k in quality if k not in (month.get("shadow") or {})]
+    if not todo:
+        return f"quality: {month['date']} already has its lists"
+    snap = state / "markets" / "nse" / "fundamentals" / f"{month['date'][:7]}.json"
+    if not snap.exists():
+        if ((today or date.today()) - date.fromisoformat(month["date"])).days > FRESH_DAYS:
+            return f"quality: no figures for {month['date']}, too late to take them now; no Q20 list this month"
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        figures = take(month["ew"]["names"], fetch)
+        snap.write_text(json.dumps({"date": month["date"], "taken_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+                                    "source": "Yahoo (yfinance .info)", "figures": figures}, indent=1))
+    figures = json.loads(snap.read_text())["figures"]
+    month["shadow"] = {**(month.get("shadow") or {}),
+                       **{k: picks(figures, quality[k]["params"]["n"], quality[k]["params"]["max_de"]) for k in todo}}
+    tmp = Path(ledger_path).with_suffix(".tmp")
+    tmp.write_text(json.dumps(ledger, indent=1))
+    tmp.replace(ledger_path)
+    return "quality: " + "; ".join(f"{k} picked {len(month['shadow'][k])} for {month['date']}" for k in todo)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m swingbot.quality", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--ledger", type=Path, default=LEDGER)
+    print(run(ap.parse_args(argv).ledger))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
