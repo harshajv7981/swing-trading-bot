@@ -34,12 +34,22 @@ URL = "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{d:%Y%m
 COLUMNS = ["Date", "Symbol", "Series", "Close", "Volume"]
 UDIFF = {"TradDt": "Date", "TckrSymb": "Symbol", "SctySrs": "Series", "ClsPric": "Close", "TtlTradgVol": "Volume"}
 OLD = {"TIMESTAMP": "Date", "SYMBOL": "Symbol", "SERIES": "Series", "CLOSE": "Close", "TOTTRDQTY": "Volume"}
+# NSE's daily index closes, a separate file: the bhavcopy has no index lines. Rows come out with
+# Symbol the index name in capitals (as eod2_data names its index files) and Series IDX.
+INDEX_URL = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{d:%d%m%Y}.csv"
+INDEX = {"Index Date": "Date", "Index Name": "Symbol", "Closing Index Value": "Close"}
 
 
 def parse(text: str) -> pd.DataFrame:
     """One bhavcopy's rows as Date, Symbol, Series, Close, Volume (cash-market equities only)."""
     df = pd.read_csv(io.StringIO(text), dtype=str)
     df.columns = [c.strip() for c in df.columns]
+    if "Index Name" in df.columns:
+        out = df[list(INDEX)].rename(columns=INDEX).apply(lambda c: c.str.strip())
+        out["Date"] = pd.to_datetime(out["Date"], format="%d-%m-%Y")
+        out["Symbol"], out["Series"], out["Volume"] = out["Symbol"].str.upper(), "IDX", 0
+        out["Close"] = pd.to_numeric(out["Close"], errors="coerce")
+        return out.dropna(subset=["Close"])[COLUMNS]
     names = UDIFF if "TckrSymb" in df.columns else OLD
     missing = [c for c in names if c not in df.columns]
     if missing:
@@ -77,17 +87,28 @@ def read_dir(folder: Path) -> pd.DataFrame:
 
 def fetch(day: date, folder: Path = DEFAULT_DIR, pause: float = 3.0) -> Path:
     """Download one session's UDiFF bhavcopy zip into `folder`. One day per call, slowly."""
-    folder.mkdir(parents=True, exist_ok=True)
-    out = folder / f"BhavCopy_NSE_CM_{day:%Y%m%d}.csv.zip"
+    return _get(URL.format(d=day), folder / f"BhavCopy_NSE_CM_{day:%Y%m%d}.csv.zip", pause)
+
+
+def fetch_indices(day: date, folder: Path = DEFAULT_DIR, pause: float = 3.0) -> Path:
+    """Download one session's index closes (ind_close_all) into `folder`, beside the bhavcopies."""
+    return _get(INDEX_URL.format(d=day), folder / f"ind_close_all_{day:%Y%m%d}.csv", pause)
+
+
+def _get(url: str, out: Path, pause: float) -> Path:
+    out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         return out
-    req = urllib.request.Request(URL.format(d=day), headers={
+    req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "Accept": "*/*",
         "Referer": "https://www.nseindia.com/"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = resp.read()
-    zipfile.ZipFile(io.BytesIO(data)).testzip()   # refuses an error page saved as a zip
-    tmp = out.with_name(out.name + ".tmp")   # written whole, then swapped in: a cut-off write must not leave a bad zip at `out`
+    if out.suffix == ".zip":
+        zipfile.ZipFile(io.BytesIO(data)).testzip()   # refuses an error page saved as a zip
+    else:
+        parse(data.decode("utf-8", "replace"))   # refuses an error page saved as a csv
+    tmp = out.with_name(out.name + ".tmp")   # written whole, then swapped in: a cut-off write must not leave a bad file at `out`
     tmp.write_bytes(data)
     os.replace(tmp, out)
     time.sleep(pause)
