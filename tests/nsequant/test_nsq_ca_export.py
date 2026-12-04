@@ -125,3 +125,17 @@ def test_corrections_replace_export_rows_and_can_fix_the_factor(tmp_path):
 def test_the_committed_corrections_file_loads():
     fixes = ca.corrections(Path(__file__).resolve().parents[2] / "config/ca_corrections.csv")
     assert len(fixes) and fixes["isin"].str.match(r"^IN[A-Z0-9]{10}$").all()
+
+
+def test_face_value_is_worked_back_through_later_splits():
+    # NSE's export mostly gives today's face value (Rs 1) for old rows, but sometimes the value then (10)
+    exports = pd.DataFrame({"symbol": "TS", "series": "EQ", "face_value": [1.0, 10, 1, 1, 1], "ex_date": pd.to_datetime(
+        ["2016-07-01", "2018-01-31", "2020-07-01", "2024-07-01", "2025-07-01"]), "purpose": [
+        "Dividend - 100%", "Rights 4:25 @ Premium Rs 500/-", "Consolidation From Rs 5 To Rs 10",
+        "Face Value Split From Rs 10/- To Re 1/-", "Dividend - Rs 3.60 Per Share"]})
+    assert ca.face_value_then(exports).tolist() == [5.0, 5.0, 10.0, 1.0, 1.0]
+    d = pd.bdate_range("2016-06-01", "2025-08-01")
+    bronze = pd.DataFrame({"date": d, "series": "EQ", "symbol": "TS", "isin": "INE000T01011", "close": 1000.0})
+    led, _ = ca.ledger(exports, bronze)
+    cash = led.dropna(subset=["cash"])
+    assert cash[["type", "cash"]].values.tolist() == [["dividend", 5.0], ["rights", 505.0], ["dividend", 3.6]]
