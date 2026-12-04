@@ -2,6 +2,7 @@
 
     python scripts/backfill_bhavcopy.py --accept-nse-terms --start 2014-01-01 [--end 2026-12-03]
                                         [--deliverables] [--pause 3] [--out data/raw/nse_archive]
+    python scripts/backfill_bhavcopy.py --accept-nse-terms --days 2015-02-28 2019-10-27 ...
     nsq ingest data/raw/nse_archive data/bronze
 
 NSE's terms of use forbid systematic automated collection from its website without NSE's
@@ -10,6 +11,9 @@ up on 2026-12-04 for the nsequant rebuild), so it refuses to run without --accep
 `--pause` seconds apart, and it stops as soon as NSE refuses or throttles (403, 429, repeated
 errors) instead of retrying harder. Rerun it to resume: files already saved are skipped, and so
 are days already found to have no file (404, listed in no_file.txt).
+
+A date range covers weekdays only. NSE also trades on a few weekend days (Muhurat sessions on
+Diwali, Budget-day Saturdays, disaster-recovery drills); fetch those by name with --days.
 
 Files are saved as NSE names them, unchanged, in one folder:
 - before 8 Jul 2024: cmDDMONYYYYbhav.csv.zip (the old layout)
@@ -90,45 +94,44 @@ def check(name: str, blob: bytes) -> None:
         raise ValueError(f"{name} parsed to no rows")
 
 
-def run(start: date, end: date, out: Path, pause: float, deliverables: bool) -> dict:
+def run(start: date, end: date, out: Path, pause: float, deliverables: bool, days: list[date] | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     skip_file = out / "no_file.txt"
     skip = set(skip_file.read_text().split()) if skip_file.exists() else set()
     stats = {"saved": 0, "had": 0, "no_file": 0}
-    errors, day = 0, start
-    while day <= end:
-        if day.weekday() < 5:
-            for url, name in urls(day, deliverables):
-                path = out / name
-                if path.exists() or name in skip:
-                    stats["had"] += 1
-                    continue
-                try:
-                    blob = get(url)
-                    if blob is None:
-                        skip.add(name)
-                        with skip_file.open("a") as f:
-                            f.write(name + "\n")
-                        stats["no_file"] += 1
-                    else:
-                        check(name, blob)
-                        tmp = path.with_name(name + ".tmp")
-                        tmp.write_bytes(blob)
-                        os.replace(tmp, path)
-                        stats["saved"] += 1
-                    errors = 0
-                except Refused:
-                    raise
-                except Exception as e:   # timeouts, resets, bad files: a few in a row means stop
-                    errors += 1
-                    print(f"{day} {name}: {e}", file=sys.stderr)
-                    if errors >= MAX_ERRORS:
-                        raise Refused(f"{MAX_ERRORS} failures in a row: stopping. Rerun later to resume.")
-                time.sleep(pause)
-            if day.day == 1 or day == end:
-                print(f"{day}  saved {stats['saved']}  already had {stats['had']}  no file {stats['no_file']}",
-                      flush=True)
-        day += timedelta(days=1)
+    todo = days or [d for n in range((end - start).days + 1) if (d := start + timedelta(n)).weekday() < 5]
+    errors = 0
+    for day in todo:
+        for url, name in urls(day, deliverables):
+            path = out / name
+            if path.exists() or name in skip:
+                stats["had"] += 1
+                continue
+            try:
+                blob = get(url)
+                if blob is None:
+                    skip.add(name)
+                    with skip_file.open("a") as f:
+                        f.write(name + "\n")
+                    stats["no_file"] += 1
+                else:
+                    check(name, blob)
+                    tmp = path.with_name(name + ".tmp")
+                    tmp.write_bytes(blob)
+                    os.replace(tmp, path)
+                    stats["saved"] += 1
+                errors = 0
+            except Refused:
+                raise
+            except Exception as e:   # timeouts, resets, bad files: a few in a row means stop
+                errors += 1
+                print(f"{day} {name}: {e}", file=sys.stderr)
+                if errors >= MAX_ERRORS:
+                    raise Refused(f"{MAX_ERRORS} failures in a row: stopping. Rerun later to resume.")
+            time.sleep(pause)
+        if day.day == 1 or day == todo[-1]:
+            print(f"{day}  saved {stats['saved']}  already had {stats['had']}  no file {stats['no_file']}",
+                  flush=True)
     return stats
 
 
@@ -141,13 +144,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "data/raw/nse_archive")
     ap.add_argument("--pause", type=float, default=3.0, help=f"seconds between requests (at least {MIN_PAUSE})")
     ap.add_argument("--deliverables", action="store_true", help="also fetch sec_bhavdata_full")
+    ap.add_argument("--days", type=date.fromisoformat, nargs="+", help="fetch just these dates, weekends included")
     a = ap.parse_args(argv)
     if not a.accept_nse_terms:
         ap.error("NSE's terms of use forbid automated collection; pass --accept-nse-terms to run anyway")
     if a.pause < MIN_PAUSE:
         ap.error(f"--pause must be at least {MIN_PAUSE} seconds")
     try:
-        stats = run(a.start, a.end, a.out, a.pause, a.deliverables)
+        stats = run(a.start, a.end, a.out, a.pause, a.deliverables, days=a.days)
     except Refused as e:
         print(e, file=sys.stderr)
         return 2

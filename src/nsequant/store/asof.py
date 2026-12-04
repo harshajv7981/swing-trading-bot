@@ -16,6 +16,7 @@ import pandas as pd
 from . import corp_actions, master as master_mod
 
 EQUITY_SERIES = ("EQ", "BE", "BZ", "SM", "ST")   # shares; bonds, gold bonds, ETFs' own series are left out
+RIGHTS_ENTITLEMENT = r"-RE\d*$"
 PRICES = ["open", "high", "low", "close", "prev_close", "vwap"]
 SHARES = ["volume", "deliv_qty"]
 
@@ -23,8 +24,10 @@ SHARES = ["volume", "deliv_qty"]
 class Panel:
     def __init__(self, bronze: pd.DataFrame, ledger: pd.DataFrame | None = None):
         ledger = ledger if ledger is not None else pd.DataFrame(columns=corp_actions.LEDGER)
-        eq = bronze[bronze["series"].isin(EQUITY_SERIES)].copy()
+        # rights entitlements (symbol …-RE, -RE1) trade in BE for a few days: an option on shares, not shares
+        eq = bronze[bronze["series"].isin(EQUITY_SERIES) & ~bronze["symbol"].str.contains(RIGHTS_ENTITLEMENT)].copy()
         eq["date"] = eq["date"].astype("datetime64[ns]")
+        eq[SHARES] = eq[SHARES].apply(pd.to_numeric)   # deliv_qty is all None (object) without the full bhavdata
         ledger = ledger.assign(ex_date=pd.to_datetime(ledger["ex_date"]).astype("datetime64[ns]"))
         self.pairs = eq[["date", "isin"]].drop_duplicates()   # what the panel must cover
         self.master, self.handoffs = master_mod.build(eq, ledger)

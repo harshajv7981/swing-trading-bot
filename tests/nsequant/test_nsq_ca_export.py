@@ -1,0 +1,93 @@
+"""NSE corporate-action CSV export → ledger (nsequant.ingest.corp_actions), offline."""
+
+import math
+
+import pandas as pd
+import pytest
+
+from nsequant import cli
+from nsequant.ingest import corp_actions as ca
+from nsequant.store import corp_actions
+
+
+@pytest.mark.parametrize("text, fv, want", [
+    ("Dividend - Rs 9 Per Share", 10, [("dividend", 1, 1, 9.0)]),
+    ("Interim Dividend - Re 1 Per Share", 10, [("dividend", 1, 1, 1.0)]),
+    ("Interim Dividend - Rs 3 Per Share / Special Dividend - Rs 2.50 Per Share", 5,
+     [("dividend", 1, 1, 3.0), ("dividend", 1, 1, 2.5)]),
+    ("Annual General Meeting/Dividend - Rs.4 Per Share", 2, [("dividend", 1, 1, 4.0)]),
+    ("Dividend - 25%", 10, [("dividend", 1, 1, 2.5)]),
+    ("Bonus 1:1", 10, [("bonus", 1, 1, math.nan)]),
+    ("Bonus 3:2", 10, [("bonus", 3, 2, math.nan)]),
+    ("Face Value Split (Sub-Division) - From Rs 10/- Per Share To Re 1/- Per Share", 10, [("split", 10, 1, math.nan)]),
+    ("Fv Splt Frm Rs 10 To Re 1", 10, [("split", 10, 1, math.nan)]),
+    ("Bonus 1:1 / Face Value Split From 10/- To Face Value 2/-", 10,
+     [("bonus", 1, 1, math.nan), ("split", 10, 2, math.nan)]),
+    ("Face Value Split Rs10/- To Re1/- Per Share", 10, [("split", 10, 1, math.nan)]),
+    ("Dividend Rs - 2 Per Share", 10, [("dividend", 1, 1, 2.0)]),
+    ("Interim Dividend - 3 Per Share", 10, [("dividend", 1, 1, 3.0)]),
+    ("Bonus Issue 1 : 2", 10, [("bonus", 1, 2, math.nan)]),
+    ("Dividend - Rs 3/- Per Share / Bonus - 1:2", 10, [("dividend", 1, 1, 3.0), ("bonus", 1, 2, math.nan)]),
+    ("Scheme Of Arrangement - Bonus Debentures 1:1", 10, []),
+    ("Rights Issue 1:4@ Premium Rs 20/-", 10, [("rights", 1, 4, 30.0)]),
+    ("Rights : 1:5 At Par", 10, [("rights", 1, 5, 10.0)]),
+    ("Interim Dividend", 10, []),
+    ("Consolidation Of Shares From Re 1 Per Share To Rs 10 Per Share", 1, [("consolidation", 1, 10, math.nan)]),
+    ("Rights 1:4 @ Premium Rs 245/-", 5, [("rights", 1, 4, 250.0)]),
+    ("Rights 1:6 @ Rs 1257/-", 10, [("rights", 1, 6, 1257.0)]),
+    ("Demerger", 10, [("demerger", 1, 1, math.nan)]),
+    ("Buy Back", 10, []),
+    ("Annual General Meeting", 10, []),
+])
+def test_purpose_texts(text, fv, want):
+    got = ca.purpose(text, fv)
+    assert [(t, a, b) for t, a, b, _ in got] == [(t, a, b) for t, a, b, _ in want]
+    assert all(c == w or (math.isnan(c) and math.isnan(w)) for (*_, c), (*_, w) in zip(got, want))
+
+
+def test_export_to_ledger_maps_isins_and_feeds_check(tmp_path):
+    d = pd.bdate_range("2024-01-01", periods=6)
+    bronze = pd.DataFrame({
+        "date": list(d) * 2, "series": "EQ",
+        "symbol": ["ABC"] * 6 + ["OLDXYZ"] * 3 + ["XYZ"] * 3,          # XYZ was renamed, same ISIN
+        "isin": ["INE000A01010"] * 4 + ["INE000A01028"] * 2 + ["INE111B01011"] * 6,   # old ISIN on the ex-date too
+        "open": [100, 100, 100, 10, 10, 10] + [50] * 6, "close": [100, 100, 100, 10, 10, 10] + [50] * 6})
+    exp = tmp_path / "exports"
+    exp.mkdir()
+    csv = ('﻿"SYMBOL","COMPANY NAME","SERIES","PURPOSE","FACE VALUE","EX-DATE","RECORD DATE"\n'
+           '"ABC","Abc Ltd","EQ","Face Value Split (Sub-Division) - From Rs 10/- Per Share To Re 1/- Per Share",'
+           f'"10","{d[3]:%d-%b-%Y}","-"\n'
+           f'"XYZ","Xyz Ltd","EQ","Dividend - Rs 2 Per Share","1","{d[1]:%d-%b-%Y}","-"\n'
+           f'"XYZ","Xyz Ltd","EQ","Scheme Of Amalgamation","1","{d[5]:%d-%b-%Y}","-"\n'
+           f'"GONE","Gone Ltd","EQ","Bonus 1:1","10","{d[2]:%d-%b-%Y}","-"\n'
+           f'"XYZ","Xyz Ltd","EQ","Dividend - Rs.0125 Per Share","1","{d[5]:%d-%b-%Y}","-"\n')
+    (exp / "2024.csv").write_text(csv)
+    (exp / "2024_again.csv").write_text(csv)                      # overlapping exports are fine
+
+    led, skipped = ca.ledger(ca.read_exports(exp), bronze)
+    assert led[["isin", "type", "cash"]].values.tolist()[0] == ["INE111B01011", "dividend", 2.0]   # under its old symbol
+    assert led[["isin", "type", "ratio_num", "ratio_den", "new_isin"]].values.tolist()[1] == \
+        ["INE000A01010", "split", 10, 1, "INE000A01028"]
+    assert len(led) == 2
+    assert sorted(skipped["why"].str[:6]) == ["bonus:", "divide", "purpos"]
+
+    (tmp_path / "bronze").mkdir()
+    bronze.to_parquet(tmp_path / "bronze" / "bronze_2024.parquet", index=False)
+    out = tmp_path / "ca.csv"
+    assert cli.main(["ledger", str(exp), str(tmp_path / "bronze"), str(out)]) == 0
+    assert corp_actions.load(out)["type"].tolist() == ["dividend", "split"]
+
+
+def test_a_split_across_a_trading_gap_still_finds_both_isins():
+    # GAP's new ISIN starts after a halt, so the master sees two securities; today's symbol
+    # holder (the new one) has no history before the split
+    d = pd.bdate_range("2024-01-01", periods=8)
+    bronze = pd.DataFrame({"date": [*d[:2], *d[5:]], "series": "EQ", "symbol": "GAP",
+                           "isin": ["INE222C01011"] * 2 + ["INE222C01029"] * 3, "close": [100.0, 100, 10, 10, 10]})
+    exports = pd.DataFrame({"symbol": "GAP", "series": "EQ", "face_value": 10.0,
+                            "purpose": ["Dividend - Rs 2 Per Share", "Face Value Split From Rs 10/- To Re 1/-"],
+                            "ex_date": [d[1], d[2]]})
+    led, skipped = ca.ledger(exports, bronze)
+    assert led[["isin", "type", "new_isin"]].fillna("").values.tolist() == [
+        ["INE222C01011", "dividend", ""], ["INE222C01011", "split", "INE222C01029"]]
+    assert skipped.empty
