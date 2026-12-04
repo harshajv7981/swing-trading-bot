@@ -1,6 +1,7 @@
 """NSE corporate-action CSV export → ledger (nsequant.ingest.corp_actions), offline."""
 
 import math
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -91,3 +92,32 @@ def test_a_split_across_a_trading_gap_still_finds_both_isins():
     assert led[["isin", "type", "new_isin"]].fillna("").values.tolist() == [
         ["INE222C01011", "dividend", ""], ["INE222C01011", "split", "INE222C01029"]]
     assert skipped.empty
+
+
+def test_corrections_replace_export_rows_and_can_fix_the_factor(tmp_path):
+    led = pd.DataFrame({"isin": ["INE111B01011", "INE111B01011"], "ex_date": pd.to_datetime(["2024-01-02", "2024-01-04"]),
+                        "type": ["dividend", "split"], "ratio_num": [1.0, 10], "ratio_den": [1.0, 5], "cash": [2.0, None],
+                        "new_isin": [None, None]})
+    (tmp_path / "fix.csv").write_text(
+        "# a comment line\n"
+        "isin,ex_date,type,ratio_num,ratio_den,cash,new_isin,factor,source,note\n"
+        "INE111B01011,2024-01-04,split,10,1,,INE111B01029,,company notice,ratio was 10:1 not 10:5\n"
+        "INE111B01011,2024-01-03,demerger,,,,,0.4,newspaper,no pre-open price\n")
+    out = ca.apply(led, ca.corrections(tmp_path / "fix.csv"))
+    assert out[["type", "ratio_den", "factor"]].fillna(-1).values.tolist() == [
+        ["dividend", 1.0, -1], ["demerger", -1, 0.4], ["split", 1.0, -1]]
+    out.to_csv(tmp_path / "led.csv", index=False)
+    loaded = corp_actions.load(tmp_path / "led.csv")
+    d = pd.bdate_range("2024-01-01", periods=4)
+    px = pd.DataFrame({"sid": "S", "date": d, "open": [100.0, 100, 30, 10], "close": [100.0, 100, 40, 10]})
+    ev = corp_actions.factors(loaded, px, {"INE111B01011": "S", "INE111B01029": "S"})
+    assert ev.set_index("types")["f"].round(3).to_dict() == {"dividend": 1.0, "demerger": 0.4, "split": 0.1}
+    (tmp_path / "bad.csv").write_text("isin,ex_date,type,ratio_num,ratio_den,cash,new_isin,factor,source,note\n"
+                                      "INE111B01011,2024-01-04,split,10,1,,,,,\n")
+    with pytest.raises(ValueError, match="source and a note"):
+        ca.corrections(tmp_path / "bad.csv")
+
+
+def test_the_committed_corrections_file_loads():
+    fixes = ca.corrections(Path(__file__).resolve().parents[2] / "config/ca_corrections.csv")
+    assert len(fixes) and fixes["isin"].str.match(r"^IN[A-Z0-9]{10}$").all()

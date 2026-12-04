@@ -4,7 +4,9 @@ The ledger is a CSV with one row per action:
 
     isin,ex_date,type,ratio_num,ratio_den,cash,new_isin
 
-`type` is split, consolidation, bonus, rights, dividend or demerger. `isin` is the ISIN
+`type` is split, consolidation, bonus, rights, dividend or demerger. An optional `factor`
+column, where filled, is used as the price factor instead of the one computed below: for a
+hand-entered action whose ex-date price is known some other way (config/ca_corrections.csv). `isin` is the ISIN
 traded before the ex-date. Ratios read "ratio_num new for ratio_den held" for bonus, rights
 and demerger, and "shares after : shares before" for split and consolidation. `cash` is the
 rights price or the dividend per share. `new_isin` is the ISIN after a split or consolidation,
@@ -31,7 +33,7 @@ def load(path: str | Path) -> pd.DataFrame:
         raise ValueError(f"ledger lacks {', '.join(missing)}")
     if bad := set(df["type"]) - TYPES:
         raise ValueError(f"unknown corporate-action types: {', '.join(sorted(bad))}")
-    return df[LEDGER]
+    return df[LEDGER + ["factor"]] if "factor" in df.columns else df[LEDGER]
 
 
 def factors(ledger: pd.DataFrame, panel_raw: pd.DataFrame, sid: dict[str, str]) -> pd.DataFrame:
@@ -63,6 +65,8 @@ def factors(ledger: pd.DataFrame, panel_raw: pd.DataFrame, sid: dict[str, str]) 
     # shortcut: a demerger's factor is the ex-date's opening (special pre-open) price over the last
     # close; replace it with the company's cost-apportionment ratio when the ledger carries one.
     f[t == "demerger"] = led["open_ex"] / p
+    if "factor" in led.columns:
+        f = f.where(led["factor"].isna(), led["factor"])
     div = led["cash"].where(t == "dividend", 0.0).fillna(0.0)
     led = led.assign(f=f, div=div)
     # several actions on one ex-date (a dividend with a bonus, say) compound
