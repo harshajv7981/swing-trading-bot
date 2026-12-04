@@ -20,6 +20,11 @@ ISIN that security traded under on the session before the ex-date. A split or co
 the ex-date: NSE often prints the old ISIN, at the split price, on the ex-date itself. Everything else (AGMs, buybacks, interest, and any wording not above) is returned
 as `skipped`, so a purpose the patterns miss is seen rather than silently dropped.
 
+FACE VALUE is mostly today's face value too, but not always (ABINFRA's 2024 rows say Rs 10, its
+face value before its 2025 split). So the face value an action's "Dividend - 25%", "at par" or
+"@ Premium" refers to is worked back from the symbol's latest row through its later splits and
+consolidations (`face_value_then`): Tata Steel's Rs 1 today was Rs 10 before its 2024 split.
+
 NSE's export also misses some actions outright, or names them only "Scheme Of Arrangement".
 Those are entered by hand in a corrections file (config/ca_corrections.csv, read by
 `corrections`): ledger rows with a `source` and a `note` each, which replace any export row
@@ -91,11 +96,24 @@ def read_exports(folder: str | Path) -> pd.DataFrame:
     return out.dropna(subset=["ex_date"]).drop_duplicates(["symbol", "ex_date", "purpose"], ignore_index=True)
 
 
+def face_value_then(exports: pd.DataFrame) -> pd.Series:
+    """Each export row's face value on its ex-date: the symbol's latest, times old:new of every later split or
+    consolidation. Rows' own FACE VALUE is ignored, as NSE mixes today's value with the value then."""
+    sp = pd.DataFrame([(r.symbol, r.ex_date, a / b) for r in exports.itertuples(index=False)
+                       for t, a, b, _ in purpose(r.purpose) if t in ("split", "consolidation")],
+                      columns=["symbol", "later", "r"])
+    rows = exports[["symbol", "ex_date"]].reset_index(names="row").merge(sp, on="symbol")
+    r = rows.loc[rows["later"] > rows["ex_date"]].groupby("row")["r"].prod()
+    now = exports.sort_values("ex_date").groupby("symbol")["face_value"].transform("last").sort_index()
+    return now * r.reindex(range(len(exports)), fill_value=1.0).to_numpy()
+
+
 def ledger(exports: pd.DataFrame, bronze: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(ledger in store.corp_actions.LEDGER columns, skipped export rows with a `why`)."""
     acts, skipped = [], []
-    for r in exports.itertuples(index=False):
-        got = purpose(r.purpose, r.face_value)
+    fv = face_value_then(exports.reset_index(drop=True)).to_numpy()
+    for r, f in zip(exports.itertuples(index=False), fv):
+        got = purpose(r.purpose, f)
         if got:
             acts += [(r.symbol, r.ex_date, *a) for a in got]
         elif not IGNORE.search(r.purpose):
