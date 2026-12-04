@@ -36,6 +36,10 @@ from nsequant.store import corp_actions
     ("Consolidation Of Shares From Re 1 Per Share To Rs 10 Per Share", 1, [("consolidation", 1, 10, math.nan)]),
     ("Rights 1:4 @ Premium Rs 245/-", 5, [("rights", 1, 4, 250.0)]),
     ("Rights 1:6 @ Rs 1257/-", 10, [("rights", 1, 6, 1257.0)]),
+    ("Rights 9:77 Partly Paid @ Premium Rs 100/-", 10, [("rights", 9, 77, 110.0)]),
+    ("Rights 7:10 @ Prm Rs 102/-", 10, [("rights", 7, 10, 112.0)]),
+    ("RIGHTS 1:1 @ PRM RS 14/-", 10, [("rights", 1, 1, 24.0)]),
+    ("Rights 2:7", 10, []),                                   # no price: needs a corrections row
     ("Demerger", 10, [("demerger", 1, 1, math.nan)]),
     ("Buy Back", 10, []),
     ("Annual General Meeting", 10, []),
