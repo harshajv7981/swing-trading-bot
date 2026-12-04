@@ -58,3 +58,13 @@ def test_an_error_page_is_not_kept(tmp_path, monkeypatch):
     with pytest.raises(bf.Refused):
         bf.run(date(2024, 7, 8), date(2024, 7, 12), tmp_path, 0, False)
     assert not list(tmp_path.glob("*.zip"))
+
+
+def test_a_range_skips_weekends_but_named_days_do_not(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(bf, "get", lambda url: calls.append(url))   # None: a 404 every time
+    bf.run(date(2026, 1, 30), date(2026, 2, 2), tmp_path, 0, False)  # Fri … Mon
+    assert [u[-23:-15] for u in calls] == ["20260130", "20260202"]
+    calls.clear()
+    bf.run(None, None, tmp_path, 0, False, days=[date(2026, 2, 1)])  # Budget Sunday
+    assert [u[-23:-15] for u in calls] == ["20260201"]

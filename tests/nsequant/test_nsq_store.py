@@ -152,3 +152,55 @@ def test_na_is_a_series_code_not_a_missing_value():
                TtlTradgVol="10", TtlTrfVal="10000", TtlNbOfTxsExctd="2")
     kind, rows = bhavcopy.parse(",".join(row) + "\n" + ",".join(row.values()) + "\n")
     assert kind == "cm" and rows["series"].tolist() == ["NA"]
+
+
+def test_adjusting_works_when_deliverables_are_missing():
+    # the archive bhavcopy has no deliverables: deliv_qty arrives as None objects
+    b = pd.DataFrame({"date": pd.to_datetime(["2024-01-01", "2024-01-02"]), "isin": "X", "symbol": "X", "series": "EQ",
+                      "open": 10.0, "high": 10.0, "low": 10.0, "close": 10.0, "prev_close": 10.0, "volume": 5,
+                      "value": 50.0, "trades": 1, "vwap": 10.0, "deliv_qty": [None, None]})
+    led = pd.DataFrame({"isin": ["X"], "ex_date": ["2024-01-02"], "type": ["split"], "ratio_num": [2],
+                        "ratio_den": [1], "cash": [None], "new_isin": [None]})
+    out = asof.Panel(b, led).get()
+    assert out["close"].tolist() == [5.0, 10.0] and out["volume"].tolist() == [10.0, 5.0]
+
+
+def _rows(isin, symbol, closes, days, series="EQ"):
+    # prev_close is NSE's: the last close it printed, never re-based for an ex-date
+    return pd.DataFrame({"date": days, "isin": isin, "symbol": symbol, "series": series,
+                         "open": closes, "high": closes, "low": closes, "close": closes,
+                         "prev_close": [closes[0], *closes[:-1]], "volume": 100, "value": 1e6, "trades": 1,
+                         "vwap": closes, "deliv_qty": None})
+
+
+def test_jump_gate_flags_falls_that_look_like_missed_actions_only(tmp_path):
+    d = pd.bdate_range("2024-01-01", periods=4)
+    b = pd.concat([
+        _rows("INE00000UP11", "UP", [100.0, 100, 150, 150], d),          # a real rally
+        _rows("INE00000BN11", "BONUS", [100.0, 100, 50, 50], d),         # a 1:1 bonus not in the ledger
+        _rows("INE00000PY11", "PENNY", [0.10, 0.10, 0.05, 0.05], d),     # one price tick
+        _rows("INE00000HT11", "HALT", [100.0, 40, 40], d[[0, 2, 3]]),    # back after a halt
+        _rows("INF000000ET1", "GOLDETF", [3000.0, 3000, 30, 30], d),     # a fund-unit split
+        _rows("INE00000BN20", "BONUS-RE", [5.0, 5, 2, 2], d, "BE"),      # a rights entitlement
+    ], ignore_index=True)
+    panel = asof.Panel(b)
+    assert "BONUS-RE" not in set(panel.rows["symbol"])
+    r = reconcile.check(panel)
+    assert [j[1] for j in r["unexplained_jumps"]] == ["BONUS"] and r["jumps_accepted_as_real"] == 3
+    (tmp_path / "allow.csv").write_text("id,date,check,reason\nINE00000BN11,2024-01-03,jump,checked by hand\n")
+    r = reconcile.check(panel, allow=reconcile.load_allow(tmp_path / "allow.csv"))
+    assert r["gates"]["no_unexplained_jumps"]
+    (tmp_path / "bad.csv").write_text("id,date,check,reason\nINE00000BN11,2024-01-03,jump,\n")
+    with pytest.raises(ValueError, match="reason"):
+        reconcile.load_allow(tmp_path / "bad.csv")
+
+
+def test_fund_isin_changes_are_not_share_actions():
+    d = pd.bdate_range("2024-01-01", periods=4)
+    b = pd.concat([_rows("INF000000ET1", "ETF", [10.0, 10], d[:2]), _rows("INF000000ET2", "ETF", [10.0, 10], d[2:]),
+                   _rows("INE00000AA11", "AAA", [10.0, 10], d[:2]), _rows("INE00000AA29", "AAA", [10.0, 10], d[2:])],
+                  ignore_index=True)
+    r = reconcile.check(asof.Panel(b))
+    assert [x[1] for x in r["unexplained_isin_changes"]] == ["INE00000AA29"]
+    r = reconcile.check(asof.Panel(b), allow={("INE00000AA29", "2024-01-03")})
+    assert r["gates"]["isin_changes_explained"]

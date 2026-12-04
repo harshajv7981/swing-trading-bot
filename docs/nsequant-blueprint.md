@@ -140,10 +140,10 @@ Adjustment factor for an event on ex-date `e`, applied to every bar before `e`:
 
 **Reconciliation guard (amended in P1 after reading real files).** This section first assumed NSE re-bases the previous close on an ex-date. It does not: in the UDiFF files of 26 Oct–30 Nov 2026, `PrvsClsgPric` equals the unadjusted last close on every consecutive session, ex-dates included. What does change is the ISIN: a split or consolidation gives the stock a new one (GNRL went from INE207H01018 to INE207H01026 on its 10:1 split, 5 Nov 2026). With no published factor to compare against, the gate (`store/reconcile.py`) checks:
 
-1. **Coverage:** every equity (date, ISIN) in bronze is a panel row.
-2. **ISIN changes explained:** every ISIN that takes over from another under the same symbol is named as `new_isin` by a ledger split or consolidation. A takeover with no ledger row is an exception.
+1. **Coverage:** every equity (date, ISIN) in bronze is a panel row. Rights entitlements (symbols ending `-RE`, `-RE1`) are not shares and are left out of the panel.
+2. **ISIN changes explained:** every share ISIN that takes over from another under the same symbol is named as `new_isin` by a ledger split or consolidation. A takeover with no ledger row is an exception. Fund units (ISINs starting `INF`) are left out.
 3. **Ledger factors plausible:** on each ex-date the total-return-adjusted move from the last close is within ±25% (past the widest 20% band). A wrong ratio moves the series 50% or more. At least 99.9% of events pass.
-4. **No unexplained jumps:** no adjusted daily move beyond ±35% on a day without a ledger event, except dates on a hand-reviewed, committed allow-list.
+4. **No unexplained jumps:** no adjusted daily move beyond ±35% on a day without a ledger event, except dates on a hand-reviewed, committed allow-list (`config/reconcile_allow.csv`). A jump also passes when NSE's own previous close shows the same move *and* it cannot be a missed bonus, split or demerger: a rise, a stock under ₹1 (one tick), or the first trade after a halt. A confirmed *fall* in an ordinary stock stays flagged, because NSE's unadjusted previous close makes a missed action look exactly like that. On the 2014–2026 archive this accepts about 1,400 real moves in illiquid stocks and leaves the missed demergers ("Scheme of Arrangement" in NSE's list) and real crashes (DHFL 2018, YES Bank 2020) for review. Fund units are left out.
 5. **Canaries:** each named symbol is present through its expected last session.
 
 ### 3.2 Universe and liquidity

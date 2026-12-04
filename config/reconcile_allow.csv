@@ -1,0 +1,6 @@
+# Hand-reviewed exceptions to the P1 reconciliation gate (nsequant.store.reconcile).
+# id: the new ISIN (check = isin_change) or the security's sid (check = jump); date: YYYY-MM-DD.
+# Add a row only when the move needs no price adjustment; a missed corporate action belongs in the ledger instead.
+id,date,check,reason
+INE528G01035,2020-03-16,isin_change,"YES Bank's new ISIN after its March 2020 reconstruction; no price break that day (25.55 to 37.10 is the rally NSE's previous close shows), so no factor is needed"
+INE0Y8W01025,2026-04-23,isin_change,"AHCL's new ISIN started a session before its bonus 1:1 + split Rs 10 to Rs 2; the price breaks on the ledger's ex-date 24 Apr 2026, so the adjustment is right"

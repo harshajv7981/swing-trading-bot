@@ -1,7 +1,8 @@
 """`nsq`: the Phase 1 data layer from the shell.
 
     nsq ingest RAW_FOLDER BRONZE_FOLDER
-    nsq check BRONZE_FOLDER --ledger CA.csv [--canary SYMBOL[=YYYY-MM-DD]] ...
+    nsq ledger CA_EXPORT_FOLDER BRONZE_FOLDER LEDGER.csv
+    nsq check BRONZE_FOLDER --ledger CA.csv [--allow ALLOW.csv] [--canary SYMBOL[=YYYY-MM-DD]] ...
 
 `check` prints the reconciliation report as JSON and exits 1 if any gate fails.
 """
@@ -13,6 +14,7 @@ import json
 import sys
 
 from .ingest import bhavcopy
+from .ingest import corp_actions as ca_export
 from .store import asof, bronze, corp_actions, reconcile
 
 
@@ -22,9 +24,14 @@ def main(argv: list[str] | None = None) -> int:
     ing = sub.add_parser("ingest", help="parse NSE daily files into the Parquet bronze store")
     ing.add_argument("raw")
     ing.add_argument("bronze")
+    led = sub.add_parser("ledger", help="NSE corporate-action CSV exports → the ledger `check` reads")
+    led.add_argument("exports")
+    led.add_argument("bronze")
+    led.add_argument("out", help="ledger CSV; the rows left out go to <out>.skipped.csv")
     chk = sub.add_parser("check", help="run the reconciliation gate on the bronze store")
     chk.add_argument("bronze")
     chk.add_argument("--ledger", required=True, help="corporate-action CSV (see nsequant.store.corp_actions)")
+    chk.add_argument("--allow", help="hand-reviewed exceptions (see reconcile.load_allow)")
     chk.add_argument("--canary", action="append", default=[], metavar="SYMBOL[=DATE]",
                      help="a symbol that must be present, optionally to this last session")
     a = ap.parse_args(argv)
@@ -39,8 +46,17 @@ def main(argv: list[str] | None = None) -> int:
                           "written": [str(p) for p in written]}))
         return 0
 
+    if a.cmd == "ledger":
+        ledger, skipped = ca_export.ledger(ca_export.read_exports(a.exports), bronze.read(a.bronze))
+        ledger.to_csv(a.out, index=False)
+        skipped.to_csv(f"{a.out}.skipped.csv", index=False)
+        print(json.dumps({"actions": len(ledger), **ledger["type"].value_counts().to_dict(),
+                          "skipped": len(skipped), "skipped_file": f"{a.out}.skipped.csv"}))
+        return 0
+
     canaries = dict((c.split("=", 1) + [None])[:2] for c in a.canary)
-    report = reconcile.check(asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger)), canaries)
+    allow = reconcile.load_allow(a.allow) if a.allow else frozenset()
+    report = reconcile.check(asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger)), canaries, allow)
     print(json.dumps(report, indent=1, default=str))
     return 0 if report["passed"] else 1
 
