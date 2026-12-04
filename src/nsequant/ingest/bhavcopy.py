@@ -43,7 +43,8 @@ def _text(path: Path) -> str:
 
 def parse(text: str) -> tuple[str, pd.DataFrame]:
     """("cm", rows) for a bhavcopy, ("full", rows) for sec_bhavdata_full."""
-    df = pd.read_csv(io.StringIO(text), dtype=str, skipinitialspace=True)
+    # only an empty field is missing: "NA" is a real NSE series code (a bond tranche)
+    df = pd.read_csv(io.StringIO(text), dtype=str, skipinitialspace=True, keep_default_na=False, na_values=[""])
     df.columns = [c.strip() for c in df.columns]
     df = df.apply(lambda c: c.str.strip())
     if "TckrSymb" in df.columns:

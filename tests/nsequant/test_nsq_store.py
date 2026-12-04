@@ -143,3 +143,12 @@ def test_cli_ingest_then_check(tables, tmp_path, capsys):
     assert '"passed": true' in capsys.readouterr().out
     assert cli.main(["check", str(tmp_path / "bronze"), "--ledger", str(tmp_path / "ca.csv"),
                      "--canary", "NOSUCH"]) == 1
+
+
+def test_na_is_a_series_code_not_a_missing_value():
+    row = dict.fromkeys(synth.UDIFF_HEADER, "")
+    row.update(TradDt="2025-01-02", FinInstrmTp="STK", ISIN="INE000A07AA1", TckrSymb="ABCNCD", SctySrs="NA",
+               OpnPric="1000", HghPric="1001", LwPric="999", ClsPric="1000", PrvsClsgPric="1000",
+               TtlTradgVol="10", TtlTrfVal="10000", TtlNbOfTxsExctd="2")
+    kind, rows = bhavcopy.parse(",".join(row) + "\n" + ",".join(row.values()) + "\n")
+    assert kind == "cm" and rows["series"].tolist() == ["NA"]

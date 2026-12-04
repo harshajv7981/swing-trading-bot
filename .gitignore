@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 runs/
 data/raw/
+# nsequant Parquet store: NSE data, never in git
+data/bronze/
 .env
 data/state/
 .DS_Store
