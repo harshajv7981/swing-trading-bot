@@ -154,6 +154,16 @@ def test_na_is_a_series_code_not_a_missing_value():
     assert kind == "cm" and rows["series"].tolist() == ["NA"]
 
 
+def test_a_delivery_position_file_gives_deliverables():
+    mto = ("Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,02062014,441976900,0001364\n"
+           "Trade Date <02-JUN-2014>,Settlement Type <N>\nRecord Type,Sr No,Name of Security,Quantity Traded,"
+           "Deliverable Quantity(gross across client level),% of Deliverable Quantity to Traded Quantity\n"
+           "20,1,20MICRONS,EQ,29888,8710,29.14\n20,2,ABC,BE,100,100,100.00\n")
+    kind, rows = bhavcopy.parse(mto)
+    assert kind == "full" and rows.values.tolist() == [
+        [pd.Timestamp("2014-06-02"), "20MICRONS", "EQ", 8710.0], [pd.Timestamp("2014-06-02"), "ABC", "BE", 100.0]]
+
+
 @pytest.mark.parametrize("stamp", ["13-JUL-2020", "13-Jul-20"])
 def test_old_bhavcopy_dates_with_a_two_digit_year(stamp):
     row = dict.fromkeys(bhavcopy.OLD, "1")

@@ -18,7 +18,7 @@ Diwali, Budget-day Saturdays, disaster-recovery drills); fetch those by name wit
 Files are saved as NSE names them, unchanged, in one folder:
 - before 8 Jul 2024: cmDDMONYYYYbhav.csv.zip (the old layout)
 - from 8 Jul 2024:   BhavCopy_NSE_CM_0_0_0_YYYYMMDD_F_0000.csv.zip (UDiFF)
-- with --deliverables: sec_bhavdata_full_DDMMYYYY.csv (where NSE still has it)
+- with --deliverables: the delivery-position file MTO_DDMMYYYY.DAT (archives/equities/mto, back to 2014)
 
 NSE data stays in the git-ignored data/raw/, never in the repo or GitHub Actions.
 """
@@ -28,12 +28,13 @@ from __future__ import annotations
 import argparse
 import io
 import os
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,8 +63,8 @@ def urls(day: date, deliverables: bool) -> list[tuple[str, str]]:
         name = f"cm{day:%d}{mon}{day:%Y}bhav.csv.zip"
         out = [(f"{BASE}/content/historical/EQUITIES/{day:%Y}/{mon}/{name}", name)]
     if deliverables:
-        name = f"sec_bhavdata_full_{day:%d%m%Y}.csv"
-        out.append((f"{BASE}/products/content/{name}", name))
+        name = f"MTO_{day:%d%m%Y}.DAT"
+        out.append((f"{BASE}/archives/equities/mto/{name}", name))
     return out
 
 
@@ -135,6 +136,15 @@ def run(start: date, end: date, out: Path, pause: float, deliverables: bool, day
     return stats
 
 
+def newest(out: Path) -> date | None:
+    """The latest session with a bhavcopy in `out`, from the file names."""
+    got = [datetime.strptime(m[1], "%Y%m%d").date() for p in out.glob("BhavCopy_NSE_CM_*")
+           if (m := re.search(r"_(\d{8})_F_", p.name))]
+    got += [datetime.strptime(m[1], "%d%b%Y").date() for p in out.glob("cm*bhav.csv*")
+            if (m := re.match(r"cm(\d{2}[A-Z]{3}\d{4})bhav", p.name))]
+    return max(got, default=None)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--accept-nse-terms", action="store_true",
@@ -143,13 +153,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--end", type=date.fromisoformat, default=date.today() - timedelta(days=1))
     ap.add_argument("--out", type=Path, default=ROOT / "data/raw/nse_archive")
     ap.add_argument("--pause", type=float, default=3.0, help=f"seconds between requests (at least {MIN_PAUSE})")
-    ap.add_argument("--deliverables", action="store_true", help="also fetch sec_bhavdata_full")
+    ap.add_argument("--deliverables", action="store_true", help="also fetch the delivery-position (MTO) file")
     ap.add_argument("--days", type=date.fromisoformat, nargs="+", help="fetch just these dates, weekends included")
+    ap.add_argument("--resume", action="store_true",
+                    help="from the newest bhavcopy in --out (for its delivery file, if late) to --end, weekends included")
     a = ap.parse_args(argv)
     if not a.accept_nse_terms:
         ap.error("NSE's terms of use forbid automated collection; pass --accept-nse-terms to run anyway")
     if a.pause < MIN_PAUSE:
         ap.error(f"--pause must be at least {MIN_PAUSE} seconds")
+    if a.resume:
+        if (last := newest(a.out)) is None:
+            ap.error(f"--resume needs a bhavcopy in {a.out}; run a dated backfill first")
+        a.days = [last + timedelta(n) for n in range(max((a.end - last).days + 1, 1))]   # files on disk are skipped
     try:
         stats = run(a.start, a.end, a.out, a.pause, a.deliverables, days=a.days)
     except Refused as e:

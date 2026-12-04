@@ -29,7 +29,8 @@ UDIFF = {"TradDt": "date", "ISIN": "isin", "TckrSymb": "symbol", "SctySrs": "ser
 OLD = {"TIMESTAMP": "date", "ISIN": "isin", "SYMBOL": "symbol", "SERIES": "series", "OPEN": "open", "HIGH": "high",
        "LOW": "low", "CLOSE": "close", "PREVCLOSE": "prev_close", "TOTTRDQTY": "volume", "TOTTRDVAL": "value",
        "TOTALTRADES": "trades"}
-# shortcut: sec_bhavdata_full's header is from NSE's published layout, not yet a real file; check it on the first one.
+# sec_bhavdata_full's header, checked on the 3 Dec 2026 file. NSE keeps it only for recent sessions, so the
+# deliverables backfill uses the delivery-position file MTO_DDMMYYYY.DAT instead (same figures, back to 2014).
 FULL = {"DATE1": "date", "SYMBOL": "symbol", "SERIES": "series", "DELIV_QTY": "deliv_qty"}
 NUMERIC = ["open", "high", "low", "close", "prev_close", "volume", "value", "trades"]
 
@@ -42,7 +43,9 @@ def _text(path: Path) -> str:
 
 
 def parse(text: str) -> tuple[str, pd.DataFrame]:
-    """("cm", rows) for a bhavcopy, ("full", rows) for sec_bhavdata_full."""
+    """("cm", rows) for a bhavcopy, ("full", rows) for sec_bhavdata_full or a delivery-position (MTO) file."""
+    if text.startswith("Security Wise Delivery Position"):
+        return "full", _mto(text)
     # only an empty field is missing: "NA" is a real NSE series code (a bond tranche)
     df = pd.read_csv(io.StringIO(text), dtype=str, skipinitialspace=True, keep_default_na=False, na_values=[""])
     df.columns = [c.strip() for c in df.columns]
@@ -90,7 +93,17 @@ def ingest(paths) -> pd.DataFrame:
     return out[BRONZE].sort_values(["date", "isin", "series"], ignore_index=True)
 
 
+def _mto(text: str) -> pd.DataFrame:
+    """NSE's delivery-position file: a "10,MTO,DDMMYYYY,…" header, then "20,sr,SYMBOL,SERIES,traded,delivered,%" rows."""
+    lines = text.splitlines()
+    day = pd.to_datetime(lines[1].split(",")[2], format="%d%m%Y")
+    rows = [ln.split(",") for ln in lines if ln.startswith("20,")]
+    df = pd.DataFrame([r[2:6] for r in rows], columns=["symbol", "series", "traded", "deliv_qty"])
+    return pd.DataFrame({"date": day, "symbol": df["symbol"].str.strip(), "series": df["series"].str.strip(),
+                         "deliv_qty": pd.to_numeric(df["deliv_qty"], errors="coerce")})
+
+
 def files(folder: str | Path) -> list[Path]:
     """The NSE daily files in `folder`, by name."""
-    pats = ("BhavCopy_NSE_CM_*.csv*", "cm*bhav.csv*", "sec_bhavdata_full_*.csv*")
+    pats = ("BhavCopy_NSE_CM_*.csv*", "cm*bhav.csv*", "sec_bhavdata_full_*.csv*", "MTO_*.DAT")
     return sorted({p for pat in pats for p in Path(folder).glob(pat)})

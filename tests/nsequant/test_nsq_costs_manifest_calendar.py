@@ -38,8 +38,20 @@ def test_a_real_groww_contract_note():
 
 
 def test_rates_before_the_schedule_are_refused():
-    with pytest.raises(ValueError, match="no NSE cost rates before 2024-10-01"):
-        CostModel.load(COSTS).charges("buy", 1000, date(2024, 9, 30))
+    with pytest.raises(ValueError, match="no NSE cost rates before 2014-01-01"):
+        CostModel.load(COSTS).charges("buy", 1000, date(2013, 12, 31))
+
+
+@pytest.mark.parametrize("on, exchange, sebi, gst", [
+    (date(2016, 1, 4), 3.2501, 0.20, 0.145),     # service tax with Swachh Bharat cess
+    (date(2020, 7, 1), 3.2501, 0.05, 0.18),      # SEBI fee halved
+    (date(2022, 6, 1), 3.4501, 0.10, 0.18),
+    (date(2024, 5, 2), 3.32, 0.10, 0.18),
+])
+def test_older_rates_follow_the_circulars(on, exchange, sebi, gst):
+    c = CostModel.load(COSTS).charges("buy", 100_000, on)       # Rs 1 lakh
+    assert (round(c.exchange, 4), round(c.sebi, 4)) == (exchange, sebi)
+    assert c.gst == pytest.approx(gst * (c.brokerage + c.exchange + c.sebi))
 
 
 def test_brokerage_cap_and_bad_input():

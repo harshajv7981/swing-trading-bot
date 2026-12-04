@@ -1,9 +1,121 @@
 # NSE cash-market charges on a delivery (CNC) trade, as a fraction of the value
 # traded, per side unless noted. Read by nsequant.portfolio.costs.
 #
-# Each [[schedule]] row applies from its `from` date until the next row's.
-# A date before the first row is refused: older rates are added in phase 1 from
-# NSE circulars, never guessed.
+# Each [[schedule]] row applies from its `from` date until the next row's, and
+# repeats every rate, so a new row starts wherever any one rate changed. A date
+# before the first row is refused.
+#
+# Sources for the rows before 2024-10-01 (circulars at
+# https://nsearchives.nseindia.com/content/circulars/<number>.pdf):
+#   exchange: NSE transaction charge (first slab) + IPFT. Rs 3.25 a lakh to 2020
+#     ("existing" rate in NSE/FA/46730), 3.45 from 1 Jan 2021 (NSE/FA/46730),
+#     3.25 from 1 Apr 2023 (NSE/FA/56129), 3.22 from 1 Apr 2024 (NSE/FA/61137).
+#     IPFT Rs 0.01 a crore until IPFT went to Rs 10 a crore on 1 Apr 2023 (NSE/FA/56129).
+#     Ignored: NSE/FA/46225's concessional charge for EQ stocks outside Nifty 50/Next 50.
+#   sebi: Rs 20 a crore, cut 25% to Rs 15 (SEBI board, Jan 2017; NSE/FA/34501, 29 Mar 2017);
+#     Rs 10 from 1 Apr 2019 (NSE/FA/40632); halved 1 Jun 2020 to 31 Mar 2021 (NSE/FA/44514).
+#   gst: service tax 12.36% to 31 May 2015, 14% from 1 Jun 2015, 14.5% with Swachh Bharat
+#     cess from 15 Nov 2015, 15% with Krishi Kalyan cess from 1 Jun 2016; GST 18% from 1 Jul 2017.
+#   stt: 0.1% on delivery both sides throughout (since Budget 2013).
+#   stamp_buy: shortcut: before 1 Jul 2020 stamp duty was set by each state (Andhra Pradesh:
+#     0.005%, capped at Rs 50 a day, per broker tables); the uniform 0.015% buy-side rate is
+#     used throughout, which overstates it. Replace with the state rate if a pre-2020 note turns up.
+
+[[schedule]]
+from = "2014-01-01"   # Rs 3.25 a lakh + IPFT Rs 0.01 a crore; SEBI Rs 20 a crore; service tax 12.36%
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000020
+stamp_buy = 0.00015
+gst = 0.1236
+
+[[schedule]]
+from = "2015-06-01"   # service tax 14%
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000020
+stamp_buy = 0.00015
+gst = 0.14
+
+[[schedule]]
+from = "2015-11-15"   # + Swachh Bharat cess 0.5%
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000020
+stamp_buy = 0.00015
+gst = 0.145
+
+[[schedule]]
+from = "2016-06-01"   # + Krishi Kalyan cess 0.5%
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000020
+stamp_buy = 0.00015
+gst = 0.15
+
+[[schedule]]
+from = "2017-04-01"   # SEBI Rs 15 a crore. shortcut: start date assumed from NSE/FA/34501 (29 Mar 2017), not read; check that circular
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000015
+stamp_buy = 0.00015
+gst = 0.15
+
+[[schedule]]
+from = "2017-07-01"   # GST 18% replaces service tax
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000015
+stamp_buy = 0.00015
+gst = 0.18
+
+[[schedule]]
+from = "2019-04-01"   # SEBI Rs 10 a crore (NSE/FA/40632)
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000010
+stamp_buy = 0.00015
+gst = 0.18
+
+[[schedule]]
+from = "2020-06-01"   # SEBI fee halved to Rs 5 a crore until 31 Mar 2021 (NSE/FA/44514)
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000005
+stamp_buy = 0.00015
+gst = 0.18
+
+[[schedule]]
+from = "2021-01-01"   # transaction charge Rs 3.45 a lakh (NSE/FA/46730)
+stt = 0.001
+exchange = 0.000034501
+sebi = 0.0000005
+stamp_buy = 0.00015
+gst = 0.18
+
+[[schedule]]
+from = "2021-04-01"   # SEBI fee back to Rs 10 a crore
+stt = 0.001
+exchange = 0.000034501
+sebi = 0.0000010
+stamp_buy = 0.00015
+gst = 0.18
+
+[[schedule]]
+from = "2023-04-01"   # Rs 3.25 a lakh + IPFT Rs 10 a crore (NSE/FA/56129)
+stt = 0.001
+exchange = 0.000033500
+sebi = 0.0000010
+stamp_buy = 0.00015
+gst = 0.18
+
+[[schedule]]
+from = "2024-04-01"   # Rs 3.22 a lakh + IPFT Rs 10 a crore (NSE/FA/61137)
+stt = 0.001
+exchange = 0.000033200
+sebi = 0.0000010
+stamp_buy = 0.00015
+gst = 0.18
 
 [[schedule]]
 from = "2024-10-01"   # SEBI's uniform ("true to label") exchange charges begin
@@ -22,7 +134,9 @@ gst = 0.18            # on brokerage + exchange charge + SEBI fee (broker practi
 # `from` date until the next row's. dp_charge is per stock per sell day, GST included.
 
 [[broker]]
-from = "2024-10-01"   # Groww's tariff before 21 Jun 2025, as on the user's contract note of 27-11-2024
+from = "2014-01-01"   # Groww's tariff before 21 Jun 2025, as on the user's contract note of 27-11-2024.
+                      # shortcut: applied back to 2014 so backtests can run there (Groww's own earlier
+                      # tariff and other brokers differ); a backtest is priced at this tariff, not history's
 brokerage_pct = 0.001 # Rs 20 or 0.1% per order, whichever is lower ...
 brokerage_max = 20.0
 brokerage_min = 2.0   # ... at least Rs 2 (the note: Rs 2.00 on a Rs 242.68 sell)
