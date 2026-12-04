@@ -19,6 +19,11 @@ ISIN that security traded under on the session before the ex-date. A split or co
 `new_isin` is the next ISIN that starts trading under the same symbol within NEW_ISIN_DAYS of
 the ex-date: NSE often prints the old ISIN, at the split price, on the ex-date itself. Everything else (AGMs, buybacks, interest, and any wording not above) is returned
 as `skipped`, so a purpose the patterns miss is seen rather than silently dropped.
+
+NSE's export also misses some actions outright, or names them only "Scheme Of Arrangement".
+Those are entered by hand in a corrections file (config/ca_corrections.csv, read by
+`corrections`): ledger rows with a `source` and a `note` each, which replace any export row
+for the same ISIN, ex-date and type.
 """
 
 from __future__ import annotations
@@ -32,7 +37,7 @@ import pandas as pd
 
 from ..store import master as master_mod
 from ..store.asof import EQUITY_SERIES
-from ..store.corp_actions import LEDGER
+from ..store.corp_actions import LEDGER, TYPES
 
 NEW_ISIN_DAYS = 30           # a consolidation can halt trading for a couple of weeks
 NUM = r"(\d+(?:\.\d+)?)"
@@ -132,3 +137,25 @@ def ledger(exports: pd.DataFrame, bronze: pd.DataFrame) -> tuple[pd.DataFrame, p
     led = acts[~lost & ~silly]
     skip = pd.DataFrame(skipped, columns=[*exports.columns, "why"])
     return led[LEDGER].sort_values(["ex_date", "isin"], ignore_index=True), skip
+
+
+def corrections(path: str | Path) -> pd.DataFrame:
+    """Hand-entered ledger rows: LEDGER columns plus `factor`, `source` and `note`."""
+    df = pd.read_csv(path, dtype={"isin": str, "type": str, "new_isin": str, "source": str, "note": str},
+                     parse_dates=["ex_date"], comment="#")
+    if missing := [c for c in [*LEDGER, "factor", "source", "note"] if c not in df.columns]:
+        raise ValueError(f"corrections lack {', '.join(missing)}")
+    if bad := set(df["type"]) - TYPES:
+        raise ValueError(f"unknown corporate-action types in corrections: {', '.join(sorted(bad))}")
+    if (df["source"].fillna("").str.strip().eq("") | df["note"].fillna("").str.strip().eq("")).any():
+        raise ValueError("every correction needs a source and a note")
+    return df
+
+
+def apply(ledger: pd.DataFrame, fixes: pd.DataFrame) -> pd.DataFrame:
+    """The ledger with `fixes` added, each replacing an export row with the same ISIN, ex-date and type."""
+    key = ["isin", "ex_date", "type"]
+    kept = ledger.merge(fixes[key].drop_duplicates(), on=key, how="left", indicator=True)
+    kept = kept[kept["_merge"] == "left_only"].drop(columns="_merge")
+    out = pd.concat([kept.assign(factor=kept.get("factor", np.nan)), fixes[[*LEDGER, "factor"]]], ignore_index=True)
+    return out.sort_values(["ex_date", "isin"], ignore_index=True)

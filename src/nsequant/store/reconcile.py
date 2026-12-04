@@ -14,7 +14,9 @@ there is no published factor to compare the ledger against. Instead:
    A jump is accepted as a real move when NSE's own previous close shows the same move (so the
    data are not broken) and it cannot be a missed bonus, split or demerger: it is a rise, or the
    stock was under ₹PENNY (one price tick is a big move there), or it is the first trade after
-   a halt. NSE does not re-base its previous close on ex-dates, so a confirmed *fall* in an
+   a halt. After a halt longer than HALT sessions the first trade passes even unconfirmed:
+   NSE then prints a placeholder previous close (₹1.00 on relisting) or one from a venue
+   outside this panel. NSE does not re-base its previous close on ex-dates, so a confirmed *fall* in an
    ordinary stock is exactly what a missed action looks like, and stays flagged. Fund units are
    left out (their unit splits are not in the ledger). shortcut: a missed consolidation (a rise)
    is only caught by gate 2, through its new ISIN.
@@ -35,6 +37,7 @@ MAX_MOVE = 0.35
 MIN_PLAUSIBLE = 0.999
 CONFIRM_TOL = 0.02     # our adjusted move and NSE's close / previous close agree within 2%
 PENNY = 1.0
+HALT = 5               # sessions without a row
 
 
 def load_allow(path) -> set[tuple[str, str]]:
@@ -57,7 +60,7 @@ def check(panel: Panel, canaries: dict[str, str | None] | None = None,
     raw_prev = adj[["sid", "date"]].merge(panel.rows[["sid", "date", "prev_close"]], how="left")["prev_close"]
     # on a day without an event the adjusted close / previous close is NSE's own move
     confirmed = ((1 + adj["ret"]) / (adj["close"] / adj["prev_close"]) - 1).abs().lt(CONFIRM_TOL)
-    real = confirmed & (adj["ret"].gt(0) | raw_prev.lt(PENNY).to_numpy() | (gap > 1))
+    real = (confirmed & (adj["ret"].gt(0) | raw_prev.lt(PENNY).to_numpy() | (gap > 1))) | (gap > HALT)
     fund = adj["sid"].str.startswith("INF")
     ev_days = set(zip(panel.events["sid"], panel.events["ex_date"]))
     is_event = pd.Series([k in ev_days for k in zip(adj["sid"], adj["date"])], index=adj.index)

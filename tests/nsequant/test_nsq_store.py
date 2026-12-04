@@ -204,3 +204,12 @@ def test_fund_isin_changes_are_not_share_actions():
     assert [x[1] for x in r["unexplained_isin_changes"]] == ["INE00000AA29"]
     r = reconcile.check(asof.Panel(b), allow={("INE00000AA29", "2024-01-03")})
     assert r["gates"]["isin_changes_explained"]
+
+
+def test_a_relisting_after_a_long_halt_passes_the_jump_gate():
+    d = pd.bdate_range("2024-01-01", periods=12)
+    b = _rows("INE00000RL11", "RELIST", [5.0, 5, 40], d[[0, 1, 11]])   # suspended, back at a new price
+    b.loc[2, "prev_close"] = 1.0                                         # NSE's relisting placeholder
+    b = pd.concat([b, _rows("INE00000AL11", "ALWAYS", [10.0] * 12, d)], ignore_index=True)   # the market kept trading
+    r = reconcile.check(asof.Panel(b))
+    assert r["gates"]["no_unexplained_jumps"] and r["jumps_accepted_as_real"] == 1

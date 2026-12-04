@@ -1,0 +1,29 @@
+# Corporate actions NSE's corporate-actions export misses or names only "Scheme Of Arrangement".
+# Read by `nsq ledger ... --corrections config/ca_corrections.csv`; each row replaces any export row with
+# the same isin, ex_date and type. Columns as in nsequant.store.corp_actions, plus:
+#   factor: the price factor, when it is not computed from the row (blank: computed as usual;
+#           for a demerger that is the ex-date open, NSE's special pre-open price, over the last close)
+#   source, note: where the row comes from and why it is right. Both are required.
+# Demerger factors are market-based (what the parent kept), not the companies' book-value
+# cost-of-acquisition splits, which are for tax and can differ widely (IIFL 2019: 71.78/26.11/2.11).
+isin,ex_date,type,ratio_num,ratio_den,cash,new_isin,factor,source,note
+INE015D01022,2014-12-04,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 04-Dec-2014","Opens at 45.00 vs last close 125.25 and closes at 47.25 (+5%, the BE band), so the open is the discovered ex-price"
+INE423A01024,2015-06-03,demerger,,,,,0.1723,"NSE export: Scheme Of Arrangement, ex 03-Jun-2015; Business Standard 2015-06-03 (ports, power and transmission demerged)","No price-discovery session was held (investors complained to SEBI): the open 573.30 is unadjusted. Factor = close 109.75 / last close 637.00, which assumes no own move that day"
+INE759A01021,2015-06-12,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 12-Jun-2015","Opens at 150.00 vs 438.05, closes 148.95 (-0.7%)"
+INE220G01021,2015-11-19,demerger,,,,,,"NSE export: Composite Scheme Of Arrangement, ex 19-Nov-2015","Opens at 21.00 vs 56.35, closes 22.05 (+5%)"
+INE069A01017,2016-01-20,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 20-Jan-2016","Opens at 994.00 vs 2065.55, closes 882.15 (-11%; EQ, no band)"
+INE067A01029,2016-03-15,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 15-Mar-2016; Business Standard 2016-03-15 (consumer business to Crompton Greaves Consumer Electricals, 1:1)","Opens at 53.00 vs 155.30, closes 44.00 (-17%, reported as a fall after the demerger)"
+IN9623B01058,2016-05-11,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 11-May-2016; Business Standard 2016-05-11 (Future Retail ex-demerger)","DVR class of FRL; opens at 14.45 vs 132.05, closes 13.75 (-5%)"
+INE623B01027,2016-05-11,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 11-May-2016; Business Standard 2016-05-11 (Future Retail ex-demerger)","Opens at 20.00 vs 151.05, closes 19.00 (-5%)"
+INE796G01012,2016-05-12,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 12-May-2016","Opens at 100.00 vs 179.60, closes 95.00 (-5%)"
+INE688A01022,2016-08-26,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 26-Aug-2016 (TCI Express spun off)","Opens at 200.00 vs 368.00, closes 195.15 (-2.4%)"
+INE034D01031,2017-03-27,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 27-Mar-2017","Opens at 59.40 vs 151.80, closes 56.45 (-5%)"
+INE429C01035,2017-05-25,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 25-May-2017; Business Standard 2017-05-25 (Sintex Plastics Technology, 1:1; 'surges ex-demerger')","Opens at 17.90 vs 104.10, closes 25.85: the +44% is the reported rally, not part of the factor"
+INE474L01016,2017-06-12,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 12-Jun-2017","Opens at 95.15 vs 196.00, closes 90.40 (-5%)"
+INE592A01026,2018-01-11,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 11-Jan-2018 (Orient Electric spun off)","Opens at 55.05 vs 171.85, closes 52.30 (-5%)"
+INE836A01035,2019-01-24,demerger,,,,,,"NSE export: Composite Scheme Of Arrangement, ex 24-Jan-2019; Birlasoft cost apportionment notice (KPIT Technologies demerged)","Opens at 135.00 vs 216.65, closes 128.95 (-4.5%)"
+INE530B01024,2019-05-30,demerger,,,,,,"NSE export: Scheme Of Arrangement, ex 30-May-2019; IIFL Finance cost apportionment notice (IIFL Securities 7:7, IIFL Wealth 1:7)","Opens at 209.95 vs 417.45, closes 199.50 (-5%)"
+INE529D01014,2021-10-28,rights,613,399,10,,,"NSE export lists ""Rights 613:399"" with no price; company letter of offer (BSE filing, Oct 2021): Rs 10 per share, face value, partly paid Rs 2.50 + 7.50, record date 29-Oct-2021","Ex-date 28 Oct: last close 27.80, close 16.45; TERP (399x27.80 + 613x10)/1012 = 17.02, factor 0.612"
+INE0J5801011,2025-06-12,split,10,2,,INE0J5801029,,"Company record-date intimation: sub-division Rs 10 to Rs 2, record and ex-date 12-Jun-2025 (not in NSE's export)","Opens at 460.00 vs 2250.95 (factor 0.2 gives 450.19), new ISIN from 12 Jun"
+INE947T01014,2025-10-15,bonus,1,1,,,,"NSE notice and company intimation: bonus 1:1 and split Rs 10 to Rs 5, record and ex-date 15-Oct-2025 (not in NSE's export)","With the split below, factor 0.25 gives 43.43; opens at 46.00 (+6%)"
+INE947T01014,2025-10-15,split,10,5,,INE947T01022,,"NSE notice and company intimation: bonus 1:1 and split Rs 10 to Rs 5, record and ex-date 15-Oct-2025 (not in NSE's export)","New ISIN INE947T01022 from 15 Oct"
