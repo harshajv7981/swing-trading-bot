@@ -18,10 +18,19 @@ gst = 0.18            # on brokerage + exchange charge + SEBI fee (broker practi
 # so no new row. Those figures come from a mirror of the circular: check the
 # table in https://nsearchives.nseindia.com/content/circulars/FA73061.pdf.
 
-[broker]
-# Set these from your own contract note. The defaults are zero delivery brokerage
-# and a depository (DP) charge of Rs 13 + 18% GST per stock per day it is sold,
-# a typical discount-broker figure.
-brokerage_pct = 0.0
-brokerage_max = 0.0   # rupees per order; ignored while brokerage_pct is 0
-dp_charge = 15.34     # rupees, GST included
+# Your broker's tariff: Groww, delivery (CNC). Each [[broker]] row applies from its
+# `from` date until the next row's. dp_charge is per stock per sell day, GST included.
+
+[[broker]]
+from = "2024-10-01"   # Groww's tariff before 21 Jun 2025, as on the user's contract note of 27-11-2024
+brokerage_pct = 0.001 # Rs 20 or 0.1% per order, whichever is lower ...
+brokerage_max = 20.0
+brokerage_min = 2.0   # ... at least Rs 2 (the note: Rs 2.00 on a Rs 242.68 sell)
+dp_charge = 21.54     # Rs 18.25 + 18% GST, from the note's DP statement
+
+[[broker]]
+from = "2025-06-21"   # Groww's change (Business Standard, 22 May 2025): minimum Rs 5, DP Rs 20 a sell
+brokerage_pct = 0.001
+brokerage_max = 20.0
+brokerage_min = 5.0
+dp_charge = 23.60     # shortcut: Rs 20 + 18% GST assumed (and Rs 0 under Rs 100 ignored); check on a post-June-2025 sell note

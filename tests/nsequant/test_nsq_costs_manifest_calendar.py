@@ -16,13 +16,25 @@ COSTS = ROOT / "config" / "nse_costs.toml"
 def test_worked_delivery_round_trip():
     m = CostModel.load(COSTS)
     buy = m.charges("buy", 100_000, date(2026, 6, 1))
-    # STT 100 + exchange 3.07 + SEBI 0.10 + stamp 15 + GST 18% of (3.07 + 0.10)
-    assert (buy.stt, buy.stamp, buy.dp) == pytest.approx((100, 15, 0))
-    assert buy.gst == pytest.approx(0.5706)
-    assert buy.total == pytest.approx(118.7406)
+    # STT 100 + exchange 3.07 + SEBI 0.10 + stamp 15 + brokerage 20 (capped) + GST 18% of (20 + 3.07 + 0.10)
+    assert (buy.stt, buy.stamp, buy.brokerage, buy.dp) == pytest.approx((100, 15, 20, 0))
+    assert buy.gst == pytest.approx(4.1706)
+    assert buy.total == pytest.approx(142.3406)
     sell = m.charges("sell", 100_000, date(2026, 6, 1))
-    assert sell.stamp == 0 and sell.dp == pytest.approx(15.34)
-    assert sell.total == pytest.approx(119.0806)
+    assert sell.stamp == 0 and sell.dp == pytest.approx(23.60)
+    assert sell.total == pytest.approx(150.9406)
+
+
+def test_a_real_groww_contract_note():
+    # 27-11-2024, one NSE delivery sell of Rs 242.68 (2 shares at 121.34). The note's lines:
+    # brokerage 2.00, exchange 0.01, IGST 0.36, STT 0.00, SEBI 0.00, stamp 0.00, net receivable 240.31;
+    # DP statement 18.25 + 3.29 IGST = 21.54
+    note = {"brokerage": 2.00, "exchange": 0.01, "gst": 0.36, "stt": 0.00, "sebi": 0.00, "stamp": 0.00, "dp": 21.54}
+    c = CostModel.load(COSTS).charges("sell", 242.68, date(2024, 11, 27))
+    ours = {k: round(getattr(c, k), 2) for k in note} | {"stt": round(c.stt)}   # STT is rounded to the rupee per stock
+    assert ours == note
+    assert round(242.68 - c.brokerage - c.exchange - c.sebi - c.gst, 2) == 240.31
+    assert abs(c.total - sum(note.values())) < 1.0                              # the P2 gate: within Rs 1
 
 
 def test_rates_before_the_schedule_are_refused():
@@ -35,6 +47,8 @@ def test_brokerage_cap_and_bad_input():
     m = CostModel([rates], {"brokerage_pct": 0.0003, "brokerage_max": 20.0, "dp_charge": 0.0})
     c = m.charges("buy", 1_000_000, date(2025, 1, 1))
     assert c.brokerage == 20.0 and c.gst == pytest.approx(3.6)
+    m = CostModel([rates], {"brokerage_pct": 0.001, "brokerage_max": 20.0, "brokerage_min": 5.0, "dp_charge": 0.0})
+    assert [m.charges("buy", v, date(2025, 1, 1)).brokerage for v in (0, 1_000, 10_000, 100_000)] == [0, 5, 10, 20]
     with pytest.raises(ValueError):
         m.charges("short", 1000, date(2025, 1, 1))
     with pytest.raises(ValueError, match="lacks stt"):
