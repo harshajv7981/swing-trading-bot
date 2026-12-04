@@ -51,7 +51,8 @@ def parse(text: str) -> tuple[str, pd.DataFrame]:
         df = df[df["FinInstrmTp"] == "STK"]
         names, fmt = UDIFF, "%Y-%m-%d"
     elif "TIMESTAMP" in df.columns:
-        names, fmt = OLD, "%d-%b-%Y"
+        # "13-JUL-2020", but the 13 Jul 2020 file says "13-Jul-20"
+        names, fmt = OLD, "%d-%b-%y" if df["TIMESTAMP"].str.len().max() == 9 else "%d-%b-%Y"
     elif "DELIV_QTY" in df.columns:
         out = df[list(FULL)].rename(columns=FULL)
         out["date"] = pd.to_datetime(out["date"], format="%d-%b-%Y")

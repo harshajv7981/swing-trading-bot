@@ -154,6 +154,14 @@ def test_na_is_a_series_code_not_a_missing_value():
     assert kind == "cm" and rows["series"].tolist() == ["NA"]
 
 
+@pytest.mark.parametrize("stamp", ["13-JUL-2020", "13-Jul-20"])
+def test_old_bhavcopy_dates_with_a_two_digit_year(stamp):
+    row = dict.fromkeys(bhavcopy.OLD, "1")
+    row.update(TIMESTAMP=stamp, ISIN="INE000A01010", SYMBOL="ABC", SERIES="EQ")
+    kind, rows = bhavcopy.parse(",".join(row) + "\n" + ",".join(row.values()) + "\n")
+    assert kind == "cm" and rows["date"].tolist() == [pd.Timestamp("2020-07-13")]
+
+
 def test_adjusting_works_when_deliverables_are_missing():
     # the archive bhavcopy has no deliverables: deliv_qty arrives as None objects
     b = pd.DataFrame({"date": pd.to_datetime(["2024-01-01", "2024-01-02"]), "isin": "X", "symbol": "X", "series": "EQ",

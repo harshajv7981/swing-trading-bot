@@ -139,3 +139,14 @@ def test_face_value_is_worked_back_through_later_splits():
     led, _ = ca.ledger(exports, bronze)
     cash = led.dropna(subset=["cash"])
     assert cash[["type", "cash"]].values.tolist() == [["dividend", 5.0], ["rights", 505.0], ["dividend", 3.6]]
+
+
+def test_a_capital_reduction_changes_the_face_value_but_is_not_a_price_event():
+    # MI: Rs 10 -> 3.30 -> consolidated back to 10; GF: Rs 10 -> 4, export says 4 today
+    exports = pd.DataFrame({
+        "symbol": ["MI", "MI", "GF", "GF", "GF"], "series": "EQ", "face_value": [10.0, 10, 10, 10, 4],
+        "ex_date": pd.to_datetime(["2016-01-04", "2018-08-29", "2019-01-07", "2020-01-06", "2021-01-04"]),
+        "purpose": ["Rights 1:2 At Par", "Capital Reduction Rs 10 To Rs 3.30 / Consolidation Rs 3.30 To Rs.10",
+                    "Dividend - 10%", "Capital Reduction - From Rs 10/- To Rs 4/- Per Share", "Bonus 1:1"]})
+    assert ca.face_value_then(exports).round(2).tolist() == [10.0, 10.0, 10.0, 4.0, 4.0]
+    assert ca.purpose(exports.loc[3, "purpose"]) == []
