@@ -61,7 +61,8 @@ def purpose(text: str, face_value: float = np.nan) -> list[tuple[str, float, flo
     for kind, word in (("split", r"(?:split|splt|sub-?division)"), ("consolidation", r"consolidation")):
         if m := re.search(word + r"\D*?" + NUM + r".*?to\D*?" + NUM, t):     # "From Rs 10/- To Re 1/-", "From 10/- To Face Value 2/-"
             out.append((kind, float(m[1]), float(m[2]), np.nan))   # shares after : before = old FV : new FV
-    if m := re.search(r"rights\D{0,12}?(\d+)\s*:\s*(\d+)\s*(?:@|at)\s*(?:(par)|(prem\w*\s*(?:of\s*)?)?"
+    # "Rights 9:77 Partly Paid @ Premium Rs 100/-", "Rights 7:10 @ Prm Rs 102/-"
+    if m := re.search(r"rights\D{0,12}?(\d+)\s*:\s*(\d+)[a-z\s]{0,30}?\s*(?:@|\bat\b)\s*(?:(par)|(pre?m\w*\s*(?:of\s*)?)?"
                       r"(?:r[se]\.?\s*)?" + NUM + ")", t):
         price = face_value if m[3] else float(m[5]) + (face_value if m[4] else 0.0)
         out.append(("rights", float(m[1]), float(m[2]), price))
