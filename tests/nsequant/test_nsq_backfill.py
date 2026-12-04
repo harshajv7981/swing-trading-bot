@@ -17,7 +17,7 @@ from nsequant import synth
 def test_urls_switch_layout_on_8_july_2024():
     assert bf.urls(date(2015, 1, 2), False)[0][0].endswith("/historical/EQUITIES/2015/JAN/cm02JAN2015bhav.csv.zip")
     assert bf.urls(date(2024, 7, 8), False)[0][1] == "BhavCopy_NSE_CM_0_0_0_20240708_F_0000.csv.zip"
-    assert bf.urls(date(2024, 7, 5), True)[1][1] == "sec_bhavdata_full_05072024.csv"
+    assert bf.urls(date(2024, 7, 5), True)[1][1] == "MTO_05072024.DAT"
 
 
 def test_refuses_without_accepting_the_terms():
@@ -68,3 +68,15 @@ def test_a_range_skips_weekends_but_named_days_do_not(tmp_path, monkeypatch):
     calls.clear()
     bf.run(None, None, tmp_path, 0, False, days=[date(2026, 2, 1)])  # Budget Sunday
     assert [u[-23:-15] for u in calls] == ["20260201"]
+
+
+def test_resume_fetches_from_the_newest_bhavcopy_on(tmp_path, monkeypatch):
+    for name in ("cm02JAN2015bhav.csv.zip", "BhavCopy_NSE_CM_0_0_0_20261203_F_0000.csv.zip", "MTO_04122026.DAT"):
+        (tmp_path / name).write_bytes(b"")
+    assert bf.newest(tmp_path) == date(2026, 12, 3)
+    seen = []
+    monkeypatch.setattr(bf, "run", lambda *a, days=None, **k: seen.append(days) or {})
+    assert bf.main(["--accept-nse-terms", "--resume", "--out", str(tmp_path), "--end", "2026-12-07"]) == 0
+    assert seen[-1] == [date(2026, 12, d) for d in (3, 4, 5, 6, 7)]     # the 3rd for a late delivery file; weekends too
+    assert bf.main(["--accept-nse-terms", "--resume", "--out", str(tmp_path), "--end", "2026-12-03"]) == 0
+    assert seen[-1] == [date(2026, 12, 3)]

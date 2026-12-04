@@ -141,7 +141,6 @@ def run(panel, raw, lk):
     px = adj.pivot(index="date", columns="sid", values="close")
     val = adj.pivot(index="date", columns="sid", values="value")
     tg = baselines.m6(px, val, ranks=(0, 40), top=10, min_value=0, min_history=120)
-    tg = tg[tg["date"] >= "2024-10-01"]                            # the cost schedule starts there
     rows = (raw.merge(lk[["sid", "date", "upper_lock", "lower_lock"]], on=["sid", "date"])
             .merge(sim.frictions(adj), on=["sid", "date"]))
     model = CostModel.load(ROOT / "config/nse_costs.toml")

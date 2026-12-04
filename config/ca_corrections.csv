@@ -33,8 +33,15 @@ INE529D01014,2021-10-28,rights,613,399,10,,,"NSE export lists ""Rights 613:399""
 INE0J5801011,2025-06-12,split,10,2,,INE0J5801029,,"Company record-date intimation: sub-division Rs 10 to Rs 2, record and ex-date 12-Jun-2025 (not in NSE's export)","Opens at 460.00 vs 2250.95 (factor 0.2 gives 450.19), new ISIN from 12 Jun"
 INE947T01014,2025-10-15,bonus,1,1,,,,"NSE notice and company intimation: bonus 1:1 and split Rs 10 to Rs 5, record and ex-date 15-Oct-2025 (not in NSE's export)","With the split below, factor 0.25 gives 43.43; opens at 46.00 (+6%)"
 INE947T01014,2025-10-15,split,10,5,,INE947T01022,,"NSE notice and company intimation: bonus 1:1 and split Rs 10 to Rs 5, record and ex-date 15-Oct-2025 (not in NSE's export)","New ISIN INE947T01022 from 15 Oct"
+INE694C01018,2014-07-25,rights,5,6,50,,,"NSE export: ""Dividend Re1/- Per Share + Rights Issue 5:6"", no price; exchange notice (record date 28-Jul-2014): 5 shares for 6 held at Rs 10 + Rs 40 premium; Business Standard 2014-08-25 (fully subscribed)","Last close 111.70, ex-date open 83.60; TERP (6x111.70 + 5x50)/11 = 83.65, factor 0.749"
+INE341R01014,2021-08-05,bonus,1,2,,,,"Business Standard 2021-06-29 (Dhunseri Tea & Industries board approves bonus 1:2), record date 06-Aug-2021; not in NSE's export, which files it under DVL","Last close 521.15, ex-date open 330.00 (factor 2/3 gives 347.43). Missed by the jump check: the fall is under its threshold"
+INE477B01010,2021-08-05,bonus,1,2,,,1,"NSE export: "" Bonus 1:2"" under DVL, ex 05-Aug-2021; the bonus was Dhunseri Tea's (row above), same record date","DVL shows no break: last close 300.75, ex-date open 303.30, and none in the months after. Factor 1 cancels the row"
+INE926K01017,2022-10-06,demerger,,,,,0.7921,"NSE export: ""Bonus 1:2"" and ""Demerger"", ex 06-Oct-2022; company record-date notice (21-Sep-2022): bonus 1:2, then 1 Robust Hotels share per share held after the bonus","Ex-date open 185.00 vs last close 350.35 (0.528) covers both; the bonus row gives 2/3, so the demerger is 0.528 / (2/3) = 0.7921"
 # Left out on purpose (from NSE's export, rows the parser skips):
 #   ZUARI 2019-09-13: rights to 14 compulsorily convertible debentures per 15 shares, not shares; ex-date move +4.8%.
 #   QUINT 2026-08-25: rights to CCPS and warrants, not shares; ex-date move +7.7%.
 #   DESTINY 2022-11-15: superseded by the 27-Jan-2023 record date (letter of offer 20-Jan-2023); no price break then.
 #   SIGMAADV 2021-07-12, VERTIS 2023-09-28, IRBIT 2024: not in the equity panel (no SIGMAADV rows; InvITs trade as IV).
+#   WHEELS 2014-02-13: rights 51:20 @ Rs 400 kept as NSE lists it (Business Standard 2014-02-04). Offered to
+#     non-promoters only, so the ex-date open 749.55 is far above the TERP 584: a public holder who took
+#     up the rights really made +28%. The gate lists it as implausible; that is expected.

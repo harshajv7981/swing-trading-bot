@@ -146,6 +146,10 @@ Adjustment factor for an event on ex-date `e`, applied to every bar before `e`:
 4. **No unexplained jumps:** no adjusted daily move beyond ±35% on a day without a ledger event, except dates on a hand-reviewed, committed allow-list (`config/reconcile_allow.csv`). A jump also passes when NSE's own previous close shows the same move *and* it cannot be a missed bonus, split or demerger: a rise, a stock under ₹1 (one tick), or the first trade after a halt. The first trade after a halt longer than five sessions passes even when NSE's previous close does not confirm it (a relisting's previous close is a ₹1.00 placeholder). A confirmed *fall* in an ordinary stock stays flagged, because NSE's unadjusted previous close makes a missed action look exactly like that. Actions NSE's corporate-actions export misses, or lists only as "Scheme Of Arrangement" (demergers), go in a committed corrections file (`config/ca_corrections.csv`, read by `nsq ledger --corrections`). Each row gives a source and a note. A demerger's factor is market-based, the ex-date open (NSE's special pre-open price) over the last close, or a stated `factor` where there was no pre-open session. It is not the companies' book-value cost-of-acquisition split, which is for tax. The archive must include NSE's weekend special sessions (Muhurat trading, Budget-day and disaster-recovery sessions; `backfill_bhavcopy.py --days`), or the next session's move looks unconfirmed. On the 2014–2026 archive the gate passes once seven hand-reviewed crashes are on the allow-list (UNITECH 2015, DHFL and Infibeam 2018, Jet Airways 2019, YES Bank and Vodafone Idea 2020, PB Fintech 2026). Fund units are left out.
 5. **Canaries:** each named symbol is present through its expected last session.
 
+Known gap: a missed bonus whose ex-date fall stays inside ±35% passes rule 4. Dhunseri Tea's 1:2 bonus of 5 Aug 2021 (NSE's export files it under Dhunseri Ventures) was found by hand. Opens within 1% of ½, ⅔, ⅓, ¼, ⅕, ¾, ⅘ or 1/10 of the last close with no ledger event list 9 more candidates (2014–2026) still to check.
+
+Deliverables come from NSE's daily delivery-position file `MTO_DDMMYYYY.DAT` (2014 onward). NSE keeps `sec_bhavdata_full` only for recent sessions; for those days the two files agree.
+
 ### 3.2 Universe and liquidity
 
 | Discarded | Replacement |
@@ -347,7 +351,7 @@ Cost per side `c_i`, from the NSE schedule (all as a fraction of traded value; b
 | DP charge | — | fixed ₹/scrip/day (broker, ~₹15–20 incl. GST) | modelled as `min_cost` per sell order |
 | Spread + impact | ½·Abdi–Ranaldo spread + η·σ·√(Q/ADV), η = 0.8 | same | square-root law; η re-fitted from forward shadow fills |
 
-Statutory round trip ≈ 0.222% plus spread, impact and DP. Historical periods use the rate schedule in force on each date (a dated table in `conf/costs.toml`).
+Statutory round trip ≈ 0.222% plus spread, impact and DP. Historical periods use the rate schedule in force on each date: dated rows in `config/nse_costs.toml` from 1 Jan 2014, each with its NSE or SEBI circular. Two shortcuts are marked there. Stamp duty before July 2020 was set by each state, but the uniform 0.015% buy-side rate is used throughout. The broker tariff is today's, applied back to 2014.
 
 ```
 (8)  Tax term for selling lot l of i:  τ_i = Σ_l (gain_l / NAV)·rate(holding_days_l)·1[gain_l>0]
