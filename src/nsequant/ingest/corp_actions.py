@@ -48,6 +48,7 @@ NEW_ISIN_DAYS = 30           # a consolidation can halt trading for a couple of 
 NUM = r"(\d+(?:\.\d+)?)"
 RS = r"r[se]\.?\s*-?\s*" + NUM                   # "Rs 9", "Re 1", "Rs.2.50", "Rs - 2"
 DIV = r"\bdiv(?!ision)\w*[^/]*?"                 # not the "division" of "Sub-Division"
+CAPITAL_REDUCTION = re.compile(r"capital reduction\D*?" + NUM + r".*?to\D*?" + NUM)   # face value only, shares unchanged
 IGNORE = re.compile(r"annual general|generafl|agm|buy ?back|interest|redemption|egm|general meeting$|"
                     r"book closure|e\s*-\s*voting|e-?voting|distribution", re.IGNORECASE)
 
@@ -97,10 +98,12 @@ def read_exports(folder: str | Path) -> pd.DataFrame:
 
 
 def face_value_then(exports: pd.DataFrame) -> pd.Series:
-    """Each export row's face value on its ex-date: the symbol's latest, times old:new of every later split or
-    consolidation. Rows' own FACE VALUE is ignored, as NSE mixes today's value with the value then."""
+    """Each export row's face value on its ex-date: the symbol's latest, times old:new of every later split,
+    consolidation or capital reduction ("Capital Reduction Rs 10 To Rs 3.30"). Rows' own FACE VALUE is ignored, as NSE mixes today's value with the value then."""
     sp = pd.DataFrame([(r.symbol, r.ex_date, a / b) for r in exports.itertuples(index=False)
-                       for t, a, b, _ in purpose(r.purpose) if t in ("split", "consolidation")],
+                       for t, a, b, _ in purpose(r.purpose) if t in ("split", "consolidation")]
+                      + [(r.symbol, r.ex_date, float(m[1]) / float(m[2]))
+                         for r in exports.itertuples(index=False) if (m := CAPITAL_REDUCTION.search(r.purpose.lower()))],
                       columns=["symbol", "later", "r"])
     rows = exports[["symbol", "ex_date"]].reset_index(names="row").merge(sp, on="symbol")
     r = rows.loc[rows["later"] > rows["ex_date"]].groupby("row")["r"].prod()

@@ -4,3 +4,10 @@
 id,date,check,reason
 INE528G01035,2020-03-16,isin_change,"YES Bank's new ISIN after its March 2020 reconstruction; no price break that day (25.55 to 37.10 is the rally NSE's previous close shows), so no factor is needed"
 INE0Y8W01025,2026-04-23,isin_change,"AHCL's new ISIN started a session before its bonus 1:1 + split Rs 10 to Rs 2; the price breaks on the ledger's ex-date 24 Apr 2026, so the adjustment is right"
+INE694A01020,2015-06-03,jump,"UNITECH -35.7% (13.45 to 8.65, low 6.75): debt-default fears hit leveraged realty stocks; company denied default (Reuters, PTI 2015-06-03). Opened at the previous close and fell intraday; volume 20x; no action in NSE's export"
+INE202B01012,2018-09-21,jump,"DHFL -42.6% (610.55 to 350.55, low 274.75): sell-off after a mutual fund sold its commercial paper at a discount, start of the IL&FS-led NBFC liquidity scare. Opened at the previous close and fell intraday; volume 28x; no action in NSE's export"
+INE483S01012,2018-09-28,jump,"INFIBEAM -70.8% (200.35 to 58.45, low 53.5): crash over a messaging-app post about a loan to a subsidiary. Fell intraday from 180; volume 42x; ISIN unchanged that day; no action in NSE's export"
+INE802G01018,2019-06-18,jump,"JETAIRWAYS -40.8% (68.4 to 40.5): first session after SBI-led lenders filed for insolvency (grounded since April 2019). Fell intraday from 61.6; no action in NSE's export"
+INE528G01019,2020-03-06,jump,"YESBANK -56.1% (36.8 to 16.15, low 5.65): RBI moratorium and board supersession announced the evening of 5 Mar 2020. Fell intraday from 33.15; volume 9x; no action in NSE's export (the reconstruction ISIN change is 16 Mar)"
+INE669E01016,2020-03-18,jump,"IDEA -35.1% (4.85 to 3.15, low 2.7): Supreme Court rebuke over AGR dues self-assessment, during the March 2020 crash. Opened above the previous close and fell intraday; no action in NSE's export"
+INE417T01026,2026-09-24,jump,"POLICYBZR -36.0% (1886.30 to 1207.20, the day's low): IRDAI consultation paper of 23 Sep 2026 on insurance-distribution commissions (BusinessToday 2026-09-29; analyst blogs). Opened at 1697.70 and fell; volume 24x; no action in NSE's export"
