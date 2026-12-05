@@ -147,4 +147,5 @@ from = "2025-06-21"   # Groww's change (Business Standard, 22 May 2025): minimum
 brokerage_pct = 0.001
 brokerage_max = 20.0
 brokerage_min = 5.0
-dp_charge = 23.60     # shortcut: Rs 20 + 18% GST assumed (and Rs 0 under Rs 100 ignored); check on a post-June-2025 sell note
+dp_charge = 23.60     # Rs 3.50 depository + Rs 16.50 Groww, + 18% GST (groww.in/pricing, read 5 Dec 2026; no sell note since)
+                      # shortcut: the page's Rs 0 for a sell under Rs 100 is ignored; matters only for tiny sells
