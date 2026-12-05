@@ -20,6 +20,10 @@ there is no published factor to compare the ledger against. Instead:
    ordinary stock is exactly what a missed action looks like, and stays flagged. Fund units are
    left out (their unit splits are not in the ledger). shortcut: a missed consolidation (a rise)
    is only caught by gate 2, through its new ISIN.
+   A smaller fall is flagged too when the adjusted open is more than MAX_OPEN_FALL below the
+   last close: past NSE's widest daily band (20%), so on an ordinary day only an unbanded stock
+   can open there, while a missed 1:2 bonus (-33%) or demerger opens there however the day ends.
+   Only the long-halt exception applies to these.
 
 Gates 2 and 4 skip (ISIN or sid, date) pairs in `allow`, a hand-reviewed list
 (config/reconcile_allow.csv, loaded with `load_allow`).
@@ -38,6 +42,8 @@ MIN_PLAUSIBLE = 0.999
 CONFIRM_TOL = 0.02     # our adjusted move and NSE's close / previous close agree within 2%
 PENNY = 1.0
 HALT = 5               # sessions without a row
+MAX_OPEN_FALL = 0.21
+OPEN_MIN_PRICE = 5.0   # below this, one tick moves the open by a percent
 
 
 def load_allow(path) -> set[tuple[str, str]]:
@@ -67,7 +73,9 @@ def check(panel: Panel, canaries: dict[str, str | None] | None = None,
 
     on_ev = adj[is_event]
     plausible = on_ev["ret"].abs().le(MAX_EVENT_MOVE)
-    jumps = adj[~is_event & adj["ret"].abs().gt(MAX_MOVE) & ~real & ~fund]
+    gap_open = (adj["open"] / adj.groupby("sid")["close"].shift()).fillna(1.0).to_numpy()
+    open_break = (gap_open < 1 - MAX_OPEN_FALL) & raw_prev.ge(OPEN_MIN_PRICE).to_numpy() & (gap <= HALT)
+    jumps = adj[~is_event & ~fund & ((adj["ret"].abs().gt(MAX_MOVE) & ~real) | open_break)]
     jumps = jumps.loc[[(s, str(d.date())) not in allow for s, d in zip(jumps["sid"], jumps["date"])]]
     h = panel.handoffs
     unexplained = h[~h["explained"] & ~h["isin"].str.startswith("INF")
@@ -93,7 +101,7 @@ def check(panel: Panel, canaries: dict[str, str | None] | None = None,
         "rows": len(adj), "securities": adj["sid"].nunique(), "events": len(on_ev),
         "implausible_events": on_ev.loc[~plausible, ["sid", "date", "ret"]].astype(str).values.tolist(),
         "unexplained_isin_changes": unexplained.astype(str).values.tolist(),
-        "jumps_accepted_as_real": int((~is_event & adj["ret"].abs().gt(MAX_MOVE) & real & ~fund).sum()),
+        "jumps_accepted_as_real": int((~is_event & adj["ret"].abs().gt(MAX_MOVE) & real & ~fund & ~open_break).sum()),
         "unexplained_jump_count": len(jumps),
         "unexplained_jumps": jumps[["sid", "symbol", "date", "ret"]].astype(str).values.tolist()[:50],
         "canaries": canary,
