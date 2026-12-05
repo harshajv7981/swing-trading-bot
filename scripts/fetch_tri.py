@@ -9,7 +9,8 @@ the layout of the site's own CSV export, so `nsq indices` reads it like momentum
 It asks the site's historical-data endpoint (/BackPage/getTotalReturnIndexString, the one its
 "Historical Data" page calls; the site allows at most a year per request) for one calendar year at a time, `--pause` seconds apart, and stops at the first refusal. niftyindices.com
 belongs to NSE Indices Ltd; like backfill_bhavcopy.py it runs only with --accept-nse-terms (the
-owner's standing decision of 2026-12-03). The file stays in the git-ignored data/raw/.
+owner's standing decision of 2026-12-03). The file stays in the git-ignored data/raw/, and its
+SHA256, size, time and request go in that folder's manifest.csv (nsequant.ingest.raw).
 """
 
 from __future__ import annotations
@@ -26,6 +27,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from nsequant.ingest import raw
+
 SITE = "https://www.niftyindices.com"
 API = f"{SITE}/BackPage/getTotalReturnIndexString"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -111,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         print("the site returned no rows: check the index name", file=sys.stderr)
         return 1
     write(a.index, data, out)
+    raw.record(out.parent, out.name, out.read_bytes(), f"POST {API} {a.index} {a.start}..{a.end}")
     print(f"{len(data)} days, {data[0][0]} to {data[-1][0]} -> {out}")
     return 0
 
