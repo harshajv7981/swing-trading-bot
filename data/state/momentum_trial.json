@@ -865,6 +865,11 @@
      "KIRLOSENG",
      "WOCKPHARMA"
     ]
+   },
+   "shortfall": {
+    "open": -0.00035042654222973733,
+    "typical": 0.010207478579254648,
+    "value": 749372.46
    }
   }
  ]
