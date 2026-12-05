@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 
 DEFAULT = Path("config/nse_costs.toml")
-RATES = ("stt", "exchange", "sebi", "stamp_buy", "gst")
+RATES = ("stt", "exchange", "sebi", "stamp_buy", "gst")   # and optionally stamp_sell (stamp duty was on both sides before July 2020)
 BROKER = ("brokerage_pct", "brokerage_max", "dp_charge")   # and optionally brokerage_min
 
 
@@ -72,7 +72,7 @@ class CostModel:
         brokerage = max(min(value * b["brokerage_pct"], b["brokerage_max"]), b.get("brokerage_min", 0.0)) if value else 0.0
         exchange, sebi = value * r["exchange"], value * r["sebi"]
         return Charges(stt=value * r["stt"], exchange=exchange, sebi=sebi,
-                       stamp=0.0 if sell else value * r["stamp_buy"], brokerage=brokerage,
+                       stamp=value * (r.get("stamp_sell", 0.0) if sell else r["stamp_buy"]), brokerage=brokerage,
                        gst=r["gst"] * (brokerage + exchange + sebi),
                        dp=b["dp_charge"] if sell and value > 0 else 0.0)
 

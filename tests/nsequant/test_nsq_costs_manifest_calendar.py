@@ -54,6 +54,17 @@ def test_older_rates_follow_the_circulars(on, exchange, sebi, gst):
     assert c.gst == pytest.approx(gst * (c.brokerage + c.exchange + c.sebi))
 
 
+
+@pytest.mark.parametrize("on, side, stamp, brokerage, dp", [
+    (date(2018, 6, 1), "sell", 5.0, 0.0, 15.93),     # both sides paid the state's stamp duty; no delivery brokerage
+    (date(2018, 6, 1), "buy", 5.0, 0.0, 0.0),
+    (date(2022, 6, 1), "buy", 15.0, 20.0, 0.0),       # 0.05% = Rs 50, capped at Rs 20
+    (date(2022, 6, 1), "sell", 0.0, 20.0, 15.93),
+])
+def test_stamp_duty_and_broker_tariff_by_date(on, side, stamp, brokerage, dp):
+    c = CostModel.load(COSTS).charges(side, 100_000, on)
+    assert (round(c.stamp, 2), c.brokerage, c.dp) == (stamp, brokerage, dp)
+
 def test_brokerage_cap_and_bad_input():
     rates = {"from": "2024-10-01", "stt": 0.001, "exchange": 0.0, "sebi": 0.0, "stamp_buy": 0.0, "gst": 0.18}
     m = CostModel([rates], {"brokerage_pct": 0.0003, "brokerage_max": 20.0, "dp_charge": 0.0})

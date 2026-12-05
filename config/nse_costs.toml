@@ -17,16 +17,18 @@
 #   gst: service tax 12.36% to 31 May 2015, 14% from 1 Jun 2015, 14.5% with Swachh Bharat
 #     cess from 15 Nov 2015, 15% with Krishi Kalyan cess from 1 Jun 2016; GST 18% from 1 Jul 2017.
 #   stt: 0.1% on delivery both sides throughout (since Budget 2013).
-#   stamp_buy: shortcut: before 1 Jul 2020 stamp duty was set by each state (Andhra Pradesh:
-#     0.005%, capped at Rs 50 a day, per broker tables); the uniform 0.015% buy-side rate is
-#     used throughout, which overstates it. Replace with the state rate if a pre-2020 note turns up.
+#   stamp_buy, stamp_sell: before 1 Jul 2020 each state set the stamp duty and both sides paid it
+#     (Ministry of Finance, PIB 30 Jun 2020); the rows use Andhra Pradesh's 0.005% on delivery
+#     (Groww's state table, groww.in/pricing archived 16 Dec 2019). shortcut: its Rs 50-a-day cap is
+#     ignored, which only matters above Rs 10 lakh traded in a day. From 1 Jul 2020: 0.015%, buy side only.
 
 [[schedule]]
 from = "2014-01-01"   # Rs 3.25 a lakh + IPFT Rs 0.01 a crore; SEBI Rs 20 a crore; service tax 12.36%
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000020
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.1236
 
 [[schedule]]
@@ -34,7 +36,8 @@ from = "2015-06-01"   # service tax 14%
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000020
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.14
 
 [[schedule]]
@@ -42,7 +45,8 @@ from = "2015-11-15"   # + Swachh Bharat cess 0.5%
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000020
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.145
 
 [[schedule]]
@@ -50,7 +54,8 @@ from = "2016-06-01"   # + Krishi Kalyan cess 0.5%
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000020
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.15
 
 [[schedule]]
@@ -58,7 +63,8 @@ from = "2017-04-01"   # SEBI Rs 15 a crore. shortcut: start date assumed from NS
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000015
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.15
 
 [[schedule]]
@@ -66,7 +72,8 @@ from = "2017-07-01"   # GST 18% replaces service tax
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000015
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.18
 
 [[schedule]]
@@ -74,11 +81,21 @@ from = "2019-04-01"   # SEBI Rs 10 a crore (NSE/FA/40632)
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000010
-stamp_buy = 0.00015
+stamp_buy = 0.00005
+stamp_sell = 0.00005
 gst = 0.18
 
 [[schedule]]
 from = "2020-06-01"   # SEBI fee halved to Rs 5 a crore until 31 Mar 2021 (NSE/FA/44514)
+stt = 0.001
+exchange = 0.000032501
+sebi = 0.0000005
+stamp_buy = 0.00005
+stamp_sell = 0.00005
+gst = 0.18
+
+[[schedule]]
+from = "2020-07-01"   # uniform stamp duty, 0.015% buy side only (Indian Stamp Act as amended by the Finance Act 2019)
 stt = 0.001
 exchange = 0.000032501
 sebi = 0.0000005
@@ -131,12 +148,26 @@ gst = 0.18            # on brokerage + exchange charge + SEBI fee (broker practi
 # table in https://nsearchives.nseindia.com/content/circulars/FA73061.pdf.
 
 # Your broker's tariff: Groww, delivery (CNC). Each [[broker]] row applies from its
-# `from` date until the next row's. dp_charge is per stock per sell day, GST included.
+# `from` date until the next row's. dp_charge is per stock per sell day, GST included (at 18%
+# throughout: shortcut, service tax was 12.36-15% before Jul 2017, a few paise a sell).
+# Sources: groww.in/pricing as archived by the Internet Archive (web.archive.org) on the dates given.
 
 [[broker]]
-from = "2014-01-01"   # Groww's tariff before 21 Jun 2025, as on the user's contract note of 27-11-2024.
-                      # shortcut: applied back to 2014 so backtests can run there (Groww's own earlier
-                      # tariff and other brokers differ); a backtest is priced at this tariff, not history's
+from = "2014-01-01"   # 16 Dec 2019 and 6 Nov 2020: no brokerage on delivery; DP Rs 8 + Rs 5.50 CDSL.
+brokerage_pct = 0.0   # shortcut: Groww's broking began about 2019; the rows before then use its
+brokerage_max = 0.0   # first tariff, which was also the discount brokers' norm (zero delivery
+dp_charge = 15.93     # brokerage, DP about Rs 13.50 + tax). Rs 13.50 + 18% GST
+
+[[broker]]
+from = "2020-12-01"   # 15 Jan 2021 to 1 Sep 2024: Rs 20 or 0.05% per order, whichever is lower; DP Rs 13.50.
+brokerage_pct = 0.0005 # shortcut: the change came between 6 Nov 2020 and 15 Jan 2021; 1 Dec 2020 assumed
+brokerage_max = 20.0
+dp_charge = 15.93
+
+[[broker]]
+from = "2024-10-01"   # Groww's tariff before 21 Jun 2025, as on the user's contract note of 27-11-2024.
+                      # shortcut: the change came between 1 Sep 2024 (archived page) and that note;
+                      # 1 Oct 2024 assumed (SEBI's uniform exchange charges began that day)
 brokerage_pct = 0.001 # Rs 20 or 0.1% per order, whichever is lower ...
 brokerage_max = 20.0
 brokerage_min = 2.0   # ... at least Rs 2 (the note: Rs 2.00 on a Rs 242.68 sell)

@@ -62,7 +62,7 @@ def purpose(text: str, face_value: float = np.nan) -> list[tuple[str, float, flo
     if not out:
         out += [("dividend", 1.0, 1.0, float(p) / 100 * face_value)
                 for p in re.findall(DIV + r"([\d]+(?:\.\d+)?)\s*%", t)]
-    if m := re.search(r"bonus(?:\s*issue)?\s*[-:]?\s*(\d+)\s*:\s*(\d+)", t):   # not bonus debentures/preference
+    if m := re.search(r"bonus(?:\s*issue)?\s*[-:]?\s*" + NUM + r"\s*:\s*" + NUM, t):   # not bonus debentures/preference
         out.append(("bonus", float(m[1]), float(m[2]), np.nan))
     for kind, word in (("split", r"(?:split|splt|sub-?division)"), ("consolidation", r"consolidation")):
         if m := re.search(word + r"\D*?" + NUM + r".*?to\D*?" + NUM, t):     # "From Rs 10/- To Re 1/-", "From 10/- To Face Value 2/-"

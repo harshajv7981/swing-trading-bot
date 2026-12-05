@@ -197,15 +197,17 @@ def test_jump_gate_flags_falls_that_look_like_missed_actions_only(tmp_path):
         _rows("INE00000UP11", "UP", [100.0, 100, 150, 150], d),          # a real rally
         _rows("INE00000BN11", "BONUS", [100.0, 100, 50, 50], d),         # a 1:1 bonus not in the ledger
         _rows("INE00000PY11", "PENNY", [0.10, 0.10, 0.05, 0.05], d),     # one price tick
-        _rows("INE00000HT11", "HALT", [100.0, 40, 40], d[[0, 2, 3]]),    # back after a halt
+        _rows("INE00000HT11", "HALT", [100.0, 40, 40], d[[0, 2, 3]]),    # back after a short halt, 60% down
         _rows("INF000000ET1", "GOLDETF", [3000.0, 3000, 30, 30], d),     # a fund-unit split
         _rows("INE00000BN20", "BONUS-RE", [5.0, 5, 2, 2], d, "BE"),      # a rights entitlement
     ], ignore_index=True)
     panel = asof.Panel(b)
     assert "BONUS-RE" not in set(panel.rows["symbol"])
     r = reconcile.check(panel)
-    assert [j[1] for j in r["unexplained_jumps"]] == ["BONUS"] and r["jumps_accepted_as_real"] == 3
-    (tmp_path / "allow.csv").write_text("id,date,check,reason\nINE00000BN11,2024-01-03,jump,checked by hand\n")
+    # NSE confirms HALT's fall, but an open 60% down could be a bonus missed while it was not trading
+    assert [j[1] for j in r["unexplained_jumps"]] == ["BONUS", "HALT"] and r["jumps_accepted_as_real"] == 2
+    (tmp_path / "allow.csv").write_text("id,date,check,reason\nINE00000BN11,2024-01-03,jump,checked by hand\n"
+                                       "INE00000HT11,2024-01-03,jump,checked by hand\n")
     r = reconcile.check(panel, allow=reconcile.load_allow(tmp_path / "allow.csv"))
     assert r["gates"]["no_unexplained_jumps"]
     (tmp_path / "bad.csv").write_text("id,date,check,reason\nINE00000BN11,2024-01-03,jump,\n")
@@ -231,3 +233,17 @@ def test_a_relisting_after_a_long_halt_passes_the_jump_gate():
     b = pd.concat([b, _rows("INE00000AL11", "ALWAYS", [10.0] * 12, d)], ignore_index=True)   # the market kept trading
     r = reconcile.check(asof.Panel(b))
     assert r["gates"]["no_unexplained_jumps"] and r["jumps_accepted_as_real"] == 1
+
+
+def test_an_opening_fall_past_the_widest_band_is_flagged_even_inside_the_jump_limit():
+    d = pd.bdate_range("2024-01-01", periods=4)
+    b = pd.concat([
+        _rows("INE00000BN11", "BONUS12", [90.0, 90, 60, 60], d),        # a 1:2 bonus not in the ledger: -33%
+        _rows("INE00000LC11", "LOWERCKT", [90.0, 90, 72, 72], d),       # a 20% lower-circuit open
+        _rows("INE00000SM11", "SMALL", [3.0, 3, 2, 2], d),              # under Rs 5: ticks
+    ], ignore_index=True)
+    r = reconcile.check(asof.Panel(b))
+    assert [j[1] for j in r["unexplained_jumps"]] == ["BONUS12"]
+    led = pd.DataFrame({"isin": ["INE00000BN11"], "ex_date": [d[2]], "type": ["bonus"], "ratio_num": [1.0],
+                        "ratio_den": [2.0], "cash": [np.nan], "new_isin": [None]})
+    assert reconcile.check(asof.Panel(b, led))["gates"]["no_unexplained_jumps"]

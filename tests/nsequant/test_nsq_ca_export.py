@@ -20,6 +20,7 @@ from nsequant.store import corp_actions
     ("Dividend - 25%", 10, [("dividend", 1, 1, 2.5)]),
     ("Bonus 1:1", 10, [("bonus", 1, 1, math.nan)]),
     ("Bonus 3:2", 10, [("bonus", 3, 2, math.nan)]),
+    ("BONUS 1.5:1", 10, [("bonus", 1.5, 1, math.nan)]),
     ("Face Value Split (Sub-Division) - From Rs 10/- Per Share To Re 1/- Per Share", 10, [("split", 10, 1, math.nan)]),
     ("Fv Splt Frm Rs 10 To Re 1", 10, [("split", 10, 1, math.nan)]),
     ("Bonus 1:1 / Face Value Split From 10/- To Face Value 2/-", 10,
