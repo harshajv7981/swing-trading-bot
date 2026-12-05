@@ -11,7 +11,9 @@ a SEBI-registered adviser agrees, and only within the limits written in
 
 **What it does every day, on its own**
 
-1. At 20:00 a scheduled Mac job downloads the day's NSE prices.
+1. At 20:00 IST GitHub Actions runs the paper trial; at 21:00 a scheduled Mac
+   job downloads the day's NSE files (prices, deliveries, index closes) and
+   rechecks the whole data store (see "Where this is going" below).
 2. After each month-end it books the paper portfolio, called **M6**: the 20
    mid-cap stocks with the strongest 6-month price momentum, held in equal
    amounts. It started with ₹10 lakh of paper money on 30 Oct 2026.
@@ -70,12 +72,70 @@ Data and broker code also come from GitHub:
 [eod2_data](https://github.com/BennyThadikaran/eod2_data) for daily NSE prices,
 and [alpaca-py](https://github.com/alpacahq/alpaca-py) for the US paper broker.
 
+**Where this is going**
+
+The end goal is a weekly list of NSE stocks to buy and sell, with exact share
+counts, for my own money. The list has to beat the Nifty Midcap150 Momentum 50
+index fund after every cost and tax, on data with no hindsight in it. It is
+given to the adviser, never sent to a broker. If it can't beat the fund, the
+list says "hold the index fund", so there is always an answer. The same
+evidence goes into a research paper.
+
+M6 above is the first attempt, built on survivors-only data. The rebuild,
+`src/nsequant`, does it properly, in seven phases
+([docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)):
+
+| Phase | What it builds | Status (5 Dec 2026) |
+|---|---|---|
+| P0 Scaffold | Package, cost model, run manifest, synthetic test data, CI | Done |
+| P1 Data layer | Every NSE stock 2014–2026, delisted ones included, adjusted for every split, bonus, rights issue, demerger and dividend, checked by a gate | Done: the gate passes on 3,199 sessions |
+| P2 Simulator and baseline | Daily simulator with next-day fills and real NSE costs; M6 and a simple rival run through it | Built; M6 on the new data is next |
+| P3 Features and labels | About 70 inputs in 7 groups, each known on the day it is used | Not started |
+| P4 Models | A learned stock ranker plus a filter that sizes each bet, tested on 9 separate paths through history | Not started |
+| P5 Portfolio and risk | An optimiser that weighs expected gain against risk, costs and tax per lot | Not started |
+| P6 Lockbox and shadow | One untouched final test on 2024–2026, then 26 weeks of paper trade sheets | Not started |
+
+Each phase has a pass bar written in advance. A failure is recorded, not
+retried quietly, and the weekly list then falls back to "hold the index fund".
+
+How data flows, once all phases are built:
+
+```text
+NSE archive, every night ─> raw files (each one's SHA256 recorded and rechecked nightly)
+     │
+     ▼
+bronze: one row per stock per day, schema-checked ─────────┐
+     │                                                     │
+corporate-action ledger (NSE export + hand corrections)    │
+     │                                                     ▼
+     └─────────────> reconciliation gate: every ISIN change, ex-date move
+                     and big jump explained, or the night is flagged
+                                   │ pass
+                                   ▼
+            as-of panel: prices adjusted with only what was known that day
+                                   │
+           universe (liquid stocks that day) ─> features + labels   [P3]
+                                   │
+                    ranker + bet sizer, validated on 9 paths         [P4]
+                                   │
+               optimiser: gain − risk − cost − tax, whole shares     [P5]
+                                   │
+       ┌───────────────────────────┴───────────────────────────┐
+  simulator (backtests, next-day fills)            weekly trade sheet + run manifest
+                                                               │
+                                             adviser ─> real money, capped at ₹2.5 lakh
+```
+
+Every run writes a manifest (git commit, config and data hashes, package
+versions, seeds), so any number in the paper can be traced to the files and
+code that made it.
+
 **Where to look**
 
 - The paper trial so far: `.venv/bin/swingbot-momentum report`
 - Its rules and pass bar: [docs/research/momentum-paper-trial.md](docs/research/momentum-paper-trial.md)
 - Every study tried: [docs/research/trials-ledger.md](docs/research/trials-ledger.md)
-- The rebuild under way (`src/nsequant`; phase 0 of 6 done; phases 1–2 built and tested on synthetic data, waiting on licensed NSE history): [docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)
+- The rebuild under way (`src/nsequant`; P0 and P1 done on real 2014–2026 NSE data, P2 built): [docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)
 
 ## Technical reference
 
