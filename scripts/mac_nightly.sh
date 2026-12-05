@@ -37,5 +37,9 @@ if $V/python scripts/backfill_bhavcopy.py --accept-nse-terms --deliverables --in
 else
   $V/python -c "from swingbot.momentum import notify; notify('nsequant could not fetch or ingest the NSE files tonight')"
 fi
+# Every raw file must still match the SHA256 recorded when it was saved (nsequant.ingest.raw). A file
+# downloaded by hand (a new CA export) shows as unrecorded until `nsq manifest <folder>` records it.
+$V/nsq manifest data/raw/nse_archive data/raw/indices data/raw/corp_actions --verify > data/raw/nsq_manifest.json ||
+  $V/python -c "from swingbot.momentum import notify; notify('nsequant raw files changed, vanished or unrecorded (data/raw/nsq_manifest.json); a hand download? record it with nsq manifest')"
 $V/swingbot-real check
 $V/python -m swingbot.reminders
