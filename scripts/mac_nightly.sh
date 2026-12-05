@@ -23,14 +23,16 @@ $V/swingbot-momentum update --data data/raw/eod2_data/daily --fetch --accept-nse
 # Q20's month-end company figures and picks (docs/research/quality-screen-prereg.md); never stops the night.
 $V/python -m swingbot.quality || true
 sh scripts/push_nse_state.sh || $V/python -c "from swingbot.momentum import notify; notify('Could not push the Mac NSE booking to nse-state: the next Actions run will not have it')"
-# nsequant: tonight's bhavcopy and delivery file (same standing decision), the ledger rebuilt, and
+# nsequant: tonight's bhavcopy, delivery and index-close files (same standing decision), the ledger rebuilt, and
 # the real-data gate rerun; a failure notifies, never stops the night. The CA exports in
 # data/raw/corp_actions are still downloaded by hand, so a new action shows up as a gate failure.
-if $V/python scripts/backfill_bhavcopy.py --accept-nse-terms --deliverables --resume --end "$(date +%F)" >/dev/null &&
-   $V/nsq ingest data/raw/nse_archive data/bronze >/dev/null; then
+if $V/python scripts/backfill_bhavcopy.py --accept-nse-terms --deliverables --indices --resume --end "$(date +%F)" >/dev/null &&
+   $V/nsq ingest data/raw/nse_archive data/bronze >/dev/null &&
+   $V/nsq indices data/raw/nse_archive data/raw/indices data/bronze >/dev/null; then
   $V/nsq ledger data/raw/corp_actions data/bronze data/raw/ca_ledger.csv --corrections config/ca_corrections.csv >/dev/null &&
   $V/nsq check data/bronze --ledger data/raw/ca_ledger.csv --allow config/reconcile_allow.csv \
-    --canary RELIANCE --canary INFY > data/raw/nsq_gate.json ||
+    --canary RELIANCE --canary INFY --canary HDFC=2023-07-12 --canary MINDTREE=2022-11-22 \
+    --canary GRUH=2019-10-15 --canary DHFL --canary JETAIRWAYS > data/raw/nsq_gate.json ||
     $V/python -c "from swingbot.momentum import notify; notify('nsequant gate failed tonight (data/raw/nsq_gate.json): a new corporate action to export?')"
 else
   $V/python -c "from swingbot.momentum import notify; notify('nsequant could not fetch or ingest the NSE files tonight')"

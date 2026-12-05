@@ -1,6 +1,7 @@
 """`nsq`: the Phase 1 data layer from the shell.
 
     nsq ingest RAW_FOLDER BRONZE_FOLDER
+    nsq indices RAW_FOLDER [RAW_FOLDER ...] BRONZE_FOLDER
     nsq ledger CA_EXPORT_FOLDER BRONZE_FOLDER LEDGER.csv [--corrections FIXES.csv]
     nsq check BRONZE_FOLDER --ledger CA.csv [--allow ALLOW.csv] [--canary SYMBOL[=YYYY-MM-DD]] ...
 
@@ -13,7 +14,7 @@ import argparse
 import json
 import sys
 
-from .ingest import bhavcopy
+from .ingest import bhavcopy, indices
 from .ingest import corp_actions as ca_export
 from .store import asof, bronze, corp_actions, reconcile
 
@@ -24,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
     ing = sub.add_parser("ingest", help="parse NSE daily files into the Parquet bronze store")
     ing.add_argument("raw")
     ing.add_argument("bronze")
+    idx = sub.add_parser("indices", help="NSE index closes and niftyindices TRI exports → <bronze>/indices.parquet")
+    idx.add_argument("raw", nargs="+")
+    idx.add_argument("bronze")
     led = sub.add_parser("ledger", help="NSE corporate-action CSV exports → the ledger `check` reads")
     led.add_argument("exports")
     led.add_argument("bronze")
@@ -45,6 +49,16 @@ def main(argv: list[str] | None = None) -> int:
         written = bronze.write(df, a.bronze)
         print(json.dumps({"files": len(paths), "rows": len(df), "sessions": int(df["date"].nunique()),
                           "written": [str(p) for p in written]}))
+        return 0
+
+    if a.cmd == "indices":
+        paths = [p for r in a.raw for p in indices.files(r)]
+        if not paths:
+            ap.error(f"no index files in {', '.join(a.raw)}")
+        df = indices.ingest(paths)
+        path = bronze.write_indices(df, a.bronze)
+        print(json.dumps({"files": len(paths), "rows": len(df), "indices": int(df["index"].nunique()),
+                          "last": str(df["date"].max().date()), "written": str(path)}))
         return 0
 
     if a.cmd == "ledger":

@@ -32,6 +32,7 @@ OLD = {"TIMESTAMP": "date", "ISIN": "isin", "SYMBOL": "symbol", "SERIES": "serie
 # sec_bhavdata_full's header, checked on the 3 Dec 2026 file. NSE keeps it only for recent sessions, so the
 # deliverables backfill uses the delivery-position file MTO_DDMMYYYY.DAT instead (same figures, back to 2014).
 FULL = {"DATE1": "date", "SYMBOL": "symbol", "SERIES": "series", "DELIV_QTY": "deliv_qty"}
+ISIN = r"IN[A-Z0-9]{9}[0-9]"
 NUMERIC = ["open", "high", "low", "close", "prev_close", "volume", "value", "trades"]
 
 
@@ -84,6 +85,7 @@ def ingest(paths) -> pd.DataFrame:
     if not cm:
         raise ValueError("no bhavcopy files to ingest")
     out = pd.concat(cm, ignore_index=True)
+    out = out[out["isin"].str.fullmatch(ISIN, na=False)]   # e.g. one "DUMMY" partly-paid line, 16 Feb 2021
     if dup := out.duplicated(["date", "isin", "series"]).sum():
         raise ValueError(f"{dup} duplicate (date, ISIN, series) lines: the same session ingested twice?")
     deliv = (pd.concat(full, ignore_index=True).drop_duplicates(["date", "symbol", "series"]) if full

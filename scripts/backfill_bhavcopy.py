@@ -1,7 +1,7 @@
 """Download NSE's daily equity bhavcopy archive for a date range, slowly, for `nsq ingest`.
 
     python scripts/backfill_bhavcopy.py --accept-nse-terms --start 2014-01-01 [--end 2026-12-03]
-                                        [--deliverables] [--pause 3] [--out data/raw/nse_archive]
+                                        [--deliverables] [--indices] [--pause 3] [--out data/raw/nse_archive]
     python scripts/backfill_bhavcopy.py --accept-nse-terms --days 2015-02-28 2019-10-27 ...
     nsq ingest data/raw/nse_archive data/bronze
 
@@ -19,6 +19,7 @@ Files are saved as NSE names them, unchanged, in one folder:
 - before 8 Jul 2024: cmDDMONYYYYbhav.csv.zip (the old layout)
 - from 8 Jul 2024:   BhavCopy_NSE_CM_0_0_0_YYYYMMDD_F_0000.csv.zip (UDiFF)
 - with --deliverables: the delivery-position file MTO_DDMMYYYY.DAT (archives/equities/mto, back to 2014)
+- with --indices: every index's close, ind_close_all_DDMMYYYY.csv (content/indices, back to 2014), for `nsq indices`
 
 NSE data stays in the git-ignored data/raw/, never in the repo or GitHub Actions.
 """
@@ -39,7 +40,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from nsequant.ingest import bhavcopy  # noqa: E402  (validates every file before it is kept)
+from nsequant.ingest import bhavcopy, indices  # noqa: E402  (validates every file before it is kept)
 
 BASE = "https://nsearchives.nseindia.com"
 UDIFF_FROM = date(2024, 7, 8)
@@ -53,7 +54,7 @@ class Refused(Exception):
     """NSE said no (403/429) or kept failing: stop, don't push."""
 
 
-def urls(day: date, deliverables: bool) -> list[tuple[str, str]]:
+def urls(day: date, deliverables: bool, index_closes: bool = False) -> list[tuple[str, str]]:
     """(url, file name) for one session."""
     if day >= UDIFF_FROM:
         name = f"BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip"
@@ -65,6 +66,9 @@ def urls(day: date, deliverables: bool) -> list[tuple[str, str]]:
     if deliverables:
         name = f"MTO_{day:%d%m%Y}.DAT"
         out.append((f"{BASE}/archives/equities/mto/{name}", name))
+    if index_closes:
+        name = f"ind_close_all_{day:%d%m%Y}.csv"
+        out.append((f"{BASE}/content/indices/{name}", name))
     return out
 
 
@@ -90,12 +94,13 @@ def check(name: str, blob: bytes) -> None:
             text = z.read(z.namelist()[0]).decode("utf-8", "replace")
     else:
         text = blob.decode("utf-8", "replace")
-    kind, df = bhavcopy.parse(text)
+    df = indices.parse(text, indices.day_of(name)) if name.startswith("ind_close_all") else bhavcopy.parse(text)[1]
     if not len(df):
         raise ValueError(f"{name} parsed to no rows")
 
 
-def run(start: date, end: date, out: Path, pause: float, deliverables: bool, days: list[date] | None = None) -> dict:
+def run(start: date, end: date, out: Path, pause: float, deliverables: bool, days: list[date] | None = None,
+        index_closes: bool = False) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     skip_file = out / "no_file.txt"
     skip = set(skip_file.read_text().split()) if skip_file.exists() else set()
@@ -103,7 +108,7 @@ def run(start: date, end: date, out: Path, pause: float, deliverables: bool, day
     todo = days or [d for n in range((end - start).days + 1) if (d := start + timedelta(n)).weekday() < 5]
     errors = 0
     for day in todo:
-        for url, name in urls(day, deliverables):
+        for url, name in urls(day, deliverables, index_closes):
             path = out / name
             if path.exists() or name in skip:
                 stats["had"] += 1
@@ -154,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "data/raw/nse_archive")
     ap.add_argument("--pause", type=float, default=3.0, help=f"seconds between requests (at least {MIN_PAUSE})")
     ap.add_argument("--deliverables", action="store_true", help="also fetch the delivery-position (MTO) file")
+    ap.add_argument("--indices", action="store_true", help="also fetch the day's index closes (ind_close_all)")
     ap.add_argument("--days", type=date.fromisoformat, nargs="+", help="fetch just these dates, weekends included")
     ap.add_argument("--resume", action="store_true",
                     help="from the newest bhavcopy in --out (for its delivery file, if late) to --end, weekends included")
@@ -167,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(f"--resume needs a bhavcopy in {a.out}; run a dated backfill first")
         a.days = [last + timedelta(n) for n in range(max((a.end - last).days + 1, 1))]   # files on disk are skipped
     try:
-        stats = run(a.start, a.end, a.out, a.pause, a.deliverables, days=a.days)
+        stats = run(a.start, a.end, a.out, a.pause, a.deliverables, days=a.days, index_closes=a.indices)
     except Refused as e:
         print(e, file=sys.stderr)
         return 2
