@@ -21,6 +21,8 @@ Files are saved as NSE names them, unchanged, in one folder:
 - with --deliverables: the delivery-position file MTO_DDMMYYYY.DAT (archives/equities/mto, back to 2014)
 - with --indices: every index's close, ind_close_all_DDMMYYYY.csv (content/indices, back to 2014), for `nsq indices`
 
+Each saved file's SHA256, size, time and URL are appended to <out>/manifest.csv (nsequant.ingest.raw).
+
 NSE data stays in the git-ignored data/raw/, never in the repo or GitHub Actions.
 """
 
@@ -40,7 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from nsequant.ingest import bhavcopy, indices  # noqa: E402  (validates every file before it is kept)
+from nsequant.ingest import bhavcopy, indices, raw  # noqa: E402  (validates every file before it is kept)
 
 BASE = "https://nsearchives.nseindia.com"
 UDIFF_FROM = date(2024, 7, 8)
@@ -125,6 +127,7 @@ def run(start: date, end: date, out: Path, pause: float, deliverables: bool, day
                     tmp = path.with_name(name + ".tmp")
                     tmp.write_bytes(blob)
                     os.replace(tmp, path)
+                    raw.record(out, name, blob, url)
                     stats["saved"] += 1
                 errors = 0
             except Refused:
