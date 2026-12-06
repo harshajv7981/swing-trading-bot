@@ -51,7 +51,7 @@ counted, so a lucky result can't hide among many tries. See the
   for a taxable investor, so it is the default plan, and M6 has to beat it on
   paper first. The paper trial is judged after the April 2027 booking.
 
-**Ideas taken from GitHub repos (12 so far)**
+**Ideas taken from GitHub repos (13 so far)**
 
 | Repo | What we did with it | Result |
 |---|---|---|
@@ -67,6 +67,7 @@ counted, so a lucky result can't hide among many tries. See the
 | [day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill) | Borrowed the exit planner, odds check, sizing and PASS/BLOCK gate | In use, as this repo's own code |
 | [AutoHedge](https://github.com/The-Swarm-Corporation/AutoHedge) | Borrowed the final order-ticket step | In use, as plain code |
 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Borrowed its learn-from-mistakes loop | Wired for NSE, running |
+| [pynecore-strategies](https://github.com/theonetrade/pynecore-strategies) | Reviewed its 449 TradingView strategies: single-chart timing, mostly long/short, some with look-ahead; testing them all would swamp the trials count | Ideas only: its indicators are a checklist for P3 inputs |
 
 Data and broker code also come from GitHub:
 [eod2_data](https://github.com/BennyThadikaran/eod2_data) for daily NSE prices,
