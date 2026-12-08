@@ -137,6 +137,7 @@ code that made it.
 - Its rules and pass bar: [docs/research/momentum-paper-trial.md](docs/research/momentum-paper-trial.md)
 - Every study tried: [docs/research/trials-ledger.md](docs/research/trials-ledger.md)
 - The rebuild under way (`src/nsequant`; P0 and P1 done on real 2014–2026 NSE data, P2 built): [docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)
+- Where each phase stands and what to do next: [docs/nsequant-phases.md](docs/nsequant-phases.md)
 
 ## Technical reference
 
