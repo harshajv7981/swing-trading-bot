@@ -5,7 +5,7 @@ The working plan for the rebuild. The full spec, with the reasons and the equati
 This file says where each phase stands and what to do next, so any session can pick up the work.
 Update it whenever a phase moves.
 
-Last updated: 8 Dec 2026.
+Last updated: 12 Dec 2026.
 
 ## Where the work can happen
 
@@ -33,7 +33,7 @@ real-data run as a command for the Mac, written in the PR description.
 | P0 Scaffold | Package, uv lock, CI on synthetic data, run manifest, cost schedule, calendar | **Done** (PR #125) | Met |
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135) | Golden test passed; cost model matches a Groww contract note. **Open: the survivorship-free M6 result** |
-| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | Not started | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
+| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR on branch `claude/project-thread-bhsva0`): labels, 5 of 7 themes, registry, invariance test. Invariance 100% on synthetic data. **Open:** the Mac invariance run, the dev IC table (pre-registration first), sector map, events and fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | Not started | See blueprint §5 |
 | P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
@@ -50,26 +50,53 @@ real-data run as a command for the Mac, written in the PR description.
 - Run it on the Mac. Compare with the legacy M6 on survivors-only eod2_data over the same months and against the Momentum 50 TRI.
 - Record the result in the trials ledger whichever way it comes out.
 
-### 2. P3 labels (`src/nsequant/labels/`)
+### 2. P3 labels (`src/nsequant/labels/`): built
 
-- 20-session forward total return from next-session VWAP to VWAP. Then make it sector-neutral, risk-scale it and gaussianise its rank (blueprint eq. 3).
-- Triple-barrier label and uniqueness weights (AFML ch. 4).
-- **Data gap:** sector-neutral needs NSE's industry classification as of each date. It isn't ingested yet.
+- `forward.stage1`: 20-session total return from next-session VWAP to VWAP, neutralised, risk-scaled by
+  σ̂_60 and gaussianised by rank, with five lambdarank grades (blueprint eq. 3). Each label carries its
+  exit session `t1` for the P4 purge, and `stale_exit` where the security had no row at t+21.
+- `triple_barrier.label`: +2σ̂·√20 / −1.5σ̂·√20 / 20 sessions from entry at VWAP_{t+1}; a vertical exit
+  wins only if it beats the universe's equal-weight return by more than the round-trip cost. The
+  default cost is the statutory 0.222%; P4 should pass a per-name cost (spread and impact).
+- `weights.uniqueness`: AFML ch. 4 average uniqueness, overlaps counted per security.
+- **Data gap:** sector-neutral needs NSE's industry classification as of each date, with the date
+  each change was published. It isn't ingested. `nsequant.sectors` is the plug (sid, valid_from,
+  sector); until a map is passed, the label is market-neutral and says so in its `neutral` column.
 
-### 3. P3 features (`src/nsequant/features/`)
+### 3. P3 features (`src/nsequant/features/`): five themes built
 
-Seven themes (blueprint §4.3 M5). Each feature is a pure function of `asof` data at t, ranked cross-sectionally.
+Each feature is a pure function of `Inputs` built from `asof.panel(…, asof=t)`, registered with its
+theme and lookback. `registry.rank_cs` ranks each date to [0, 1]; `registry.winsorise` clips at 1/99%;
+`registry.version()` hashes the feature code for the stored `feature_version`.
 
-| Theme | Data on hand? |
-|---|---|
-| Momentum, reversal, risk | Yes: bronze prices and the ledger |
-| Liquidity | Yes, including delivery % from the MTO files |
-| Context | Partly: Nifty 500 and India VIX (from 14 May 2014) are in `indices.parquet`. FII/DII flows are not ingested. |
-| Events, fundamentals | No: these need filings (results XBRL, shareholding, bulk/block deals) with publication timestamps |
+| Theme | Built | Still missing (data) |
+|---|---|---|
+| Momentum | 3- and 6-month, 12-1, 12-7, residual 12-1 (market only), 52-week high, frog-in-pan | Industry momentum (needs the sector map; coded, skipped without one); sector term in residual momentum |
+| Reversal and lottery | 1-week, 1-month, MAX, distance from VWAP 20 | — |
+| Risk | σ20, σ60, idiosyncratic σ60, Dimson β252, downside β252, skew 60 | — |
+| Liquidity | log median value 60, Amihud, volume surge, delivery % and its change, trades per ₹ cr, Abdi–Ranaldo spread, lock count 20, non-EQ series flag | Turnover (needs shares outstanding) |
+| Context | Market return 21/126, market σ20, breadth above 200-day average, dispersion; India VIX and its change when the index file has it | FII/DII flows (file not ingested) |
+| Events, fundamentals | — | Filings with publication timestamps (results XBRL, shareholding, bulk/block deals) |
 
-Start with the themes whose data is on hand. Add a feature registry, then the as-of invariance
-test (200 samples plus Hypothesis). Then the dev-period (2015-07 → 2023-12) rank-IC table by theme,
-run on the Mac.
+The market is the Nifty 500 from `indices.parquet` on the Mac; without it (the synthetic tests) an
+equal-weight proxy is used and named in the inputs.
+
+**As-of invariance test** (`features/check.py`, `tests/nsequant/test_nsq_features.py`): every feature is
+computed from the full history and again from inputs built as of t alone (rows, corporate actions and
+`max_lookback` sessions of history up to t). On the synthetic panel it passes on every planted event
+date and the session before it plus random dates (over 2,000 values per feature), and it catches three
+planted leaks (reading t+1, a price level a later split rescales, more history than the lookback).
+The Hypothesis property tests in the same file are skipped until `hypothesis` is in the test group
+(`uv add --group test hypothesis`; the blueprint names it, the lock doesn't have it yet).
+
+**Next, on the Mac:**
+
+1. The invariance test on real data:
+   `.venv/bin/python -m nsequant.features.check data/bronze --ledger data/raw/ca_ledger.csv --samples 200`
+2. Agree [research/nsq-p3-ic-prereg.md](research/nsq-p3-ic-prereg.md) (how a theme passes, the
+   window, the trial count). Then the dev-period rank-IC table:
+   `.venv/bin/python -m nsequant.features.ic data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p3_ic`
+   Record the result in the prereg and the trials ledger.
 
 ### 4. P4 onward
 
