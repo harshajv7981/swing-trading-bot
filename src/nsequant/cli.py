@@ -5,8 +5,11 @@
     nsq manifest RAW_FOLDER [RAW_FOLDER ...] [--verify]
     nsq ledger CA_EXPORT_FOLDER BRONZE_FOLDER LEDGER.csv [--corrections FIXES.csv]
     nsq check BRONZE_FOLDER --ledger CA.csv [--allow ALLOW.csv] [--canary SYMBOL[=YYYY-MM-DD]] ...
+    nsq backtest m6 BRONZE_FOLDER --ledger CA.csv [--out runs/m6] [--end YYYY-MM-DD] [--legacy-eod2 FOLDER] ...
 
 `check` prints the reconciliation report as JSON and exits 1 if any gate fails.
+`backtest m6` writes monthly.csv, fills.csv, targets.csv, summary.json and run_manifest.json
+(see nsequant.backtest) and prints the headline figures as JSON.
 """
 
 from __future__ import annotations
@@ -14,9 +17,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
+from . import backtest, manifest
+from .backtest import DEFAULT_BENCHMARK
 from .ingest import bhavcopy, indices, raw
 from .ingest import corp_actions as ca_export
+from .portfolio.costs import CostModel
 from .store import asof, bronze, corp_actions, reconcile
 
 
@@ -44,7 +51,30 @@ def main(argv: list[str] | None = None) -> int:
     chk.add_argument("--allow", help="hand-reviewed exceptions (see reconcile.load_allow)")
     chk.add_argument("--canary", action="append", default=[], metavar="SYMBOL[=DATE]",
                      help="a symbol that must be present, optionally to this last session")
+    bt = sub.add_parser("backtest", help="run a baseline strategy through the simulator")
+    bts = bt.add_subparsers(dest="strategy", required=True)
+    m6 = bts.add_parser("m6", help="M6 on the survivorship-free panel, against legacy M6 and benchmark TRIs")
+    m6.add_argument("bronze")
+    m6.add_argument("--ledger", required=True, help="corporate-action CSV (see nsequant.store.corp_actions)")
+    m6.add_argument("--out", default="runs/m6", help="folder for the outputs (default runs/m6)")
+    m6.add_argument("--costs", default="config/nse_costs.toml", help="NSE cost schedule")
+    m6.add_argument("--start", help="first month-end that may form picks (default: as soon as M6 can)")
+    m6.add_argument("--end", help="last session used; give a complete month's last session")
+    m6.add_argument("--capital", type=float, default=1e6, help="starting rupees (default 10 lakh, as the paper trial)")
+    m6.add_argument("--benchmark", action="append", metavar="INDEX",
+                    help=f"a total-return index in <bronze>/indices.parquet; repeatable (default {DEFAULT_BENCHMARK!r})")
+    m6.add_argument("--no-benchmark", action="store_true", help="compare with no index")
+    m6.add_argument("--legacy-eod2", metavar="FOLDER", help="also run the legacy M6 on this eod2_data/daily folder")
+    tune = m6.add_argument_group("rule settings (the judged run keeps the defaults; tests shrink them)")
+    tune.add_argument("--ranks", nargs=2, type=int, default=[100, 250], metavar=("FROM", "TO"))
+    tune.add_argument("--top", type=int, default=20)
+    tune.add_argument("--lookback", type=int, default=6)
+    tune.add_argument("--min-value", type=float, default=5e7)
+    tune.add_argument("--min-history", type=int, default=260)
     a = ap.parse_args(argv)
+
+    if a.cmd == "backtest":
+        return _backtest_m6(a, ap)
 
     if a.cmd == "ingest":
         paths = bhavcopy.files(a.raw)
@@ -89,6 +119,41 @@ def main(argv: list[str] | None = None) -> int:
     report = reconcile.check(asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger)), canaries, allow)
     print(json.dumps(report, indent=1, default=str))
     return 0 if report["passed"] else 1
+
+
+def _backtest_m6(a, ap) -> int:
+    names = () if a.no_benchmark else tuple(a.benchmark or [DEFAULT_BENCHMARK])
+    p = backtest.M6Params(ranks=tuple(a.ranks), top=a.top, lookback=a.lookback, min_value=a.min_value,
+                          min_history=a.min_history, capital=a.capital, start=a.start, end=a.end, benchmarks=names)
+    root = Path(a.bronze)
+    files = sorted(root.glob("bronze_*.parquet"))
+    if not files:
+        ap.error(f"no bronze files in {a.bronze}")
+    data = {f"bronze/{f.name}": manifest.file_hash(f) for f in files}
+    data["ledger"] = manifest.file_hash(a.ledger)
+    idx = None
+    if names:
+        if not (root / bronze.INDICES).exists():
+            ap.error(f"no {bronze.INDICES} in {a.bronze} for the benchmark (or pass --no-benchmark)")
+        idx = bronze.read_indices(root)
+        have = set(idx.loc[idx["kind"] == "tri", "index"])
+        if missing := [n for n in names if n not in have]:   # checked before the long run, not after
+            ap.error(f"no total-return index {', '.join(map(repr, missing))} in {bronze.INDICES} "
+                     "(scripts/fetch_tri.py, then nsq indices)")
+        data["indices"] = manifest.file_hash(root / bronze.INDICES)
+    legacy = None
+    if a.legacy_eod2:
+        legacy = backtest.legacy_m6(a.legacy_eod2, a.end)
+        data["eod2_data"] = backtest.folder_hash(list(Path(a.legacy_eod2).glob("*.csv")))
+    result = backtest.run_m6(asof.Panel(bronze.read(root), corp_actions.load(a.ledger)), CostModel.load(a.costs),
+                             p, indices=idx, legacy=legacy)
+    man = manifest.build(configs=[a.costs], data=data, params=result["summary"]["params"])
+    backtest.write(result, a.out, man)
+    s = result["summary"]
+    print(json.dumps({"run_id": man["run_id"], "out": a.out, "first_picks": s["first_picks"],
+                      "full": s["full"], "common_window": s["common_window"], "delisted": len(s["delisted"])},
+                     indent=1, default=str))
+    return 0
 
 
 if __name__ == "__main__":
