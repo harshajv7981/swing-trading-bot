@@ -49,7 +49,8 @@ def _versions() -> dict[str, str]:
 
 
 def build(*, configs: list[str | Path] = (), data: dict[str, str] | None = None,
-          seeds: dict[str, int] | None = None, root: str | Path = ".") -> dict:
+          seeds: dict[str, int] | None = None, params: dict | None = None, root: str | Path = ".") -> dict:
+    """`params`, if given, are the run's own settings (a strategy's knobs); they enter the run_id."""
     body = {
         "git": _git(Path(root)),
         "python": platform.python_version(),
@@ -58,6 +59,8 @@ def build(*, configs: list[str | Path] = (), data: dict[str, str] | None = None,
         "data": dict(sorted((data or {}).items())),
         "seeds": dict(sorted((seeds or {}).items())),
     }
+    if params is not None:   # only when given, so runs without params keep the ids they had
+        body["params"] = params
     run_id = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
     return {"run_id": run_id, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **body}
 
