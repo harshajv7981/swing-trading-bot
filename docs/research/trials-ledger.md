@@ -46,6 +46,7 @@ replays use **the last 5 years only**, not 2010 onward.
 | 2026-12-03 | [The October 2027 list: which method goes to the adviser](oct-2027-race-prereg.md) | Pending: judged at the October 2027 booking; each entrant keeps its own row |
 | 2026-12-03 | [Q20: mid-cap quality screen, forward only](quality-screen-prereg.md) | Pending: forward-only entrant in the October 2027 race; no backtest |
 | 2026-12-12 | [nsequant P3: single-feature rank IC, dev period](nsq-p3-ic-prereg.md) | Draft: pass bar and window for Harsha to set; not run |
+| 2026-12-13 | [Survivorship-free M6 on nsequant, Dec 2021 – Nov 2026](m6-survivorship-free-prereg.md) | Pending: judged after the Mac run of `nsq backtest m6` (adds 0 rules) |
 
 Running paper tests with their own rules docs, not counted above:
 [mid-cap momentum trial](momentum-paper-trial.md),

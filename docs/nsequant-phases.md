@@ -5,7 +5,7 @@ The working plan for the rebuild. The full spec, with the reasons and the equati
 This file says where each phase stands and what to do next, so any session can pick up the work.
 Update it whenever a phase moves.
 
-Last updated: 12 Dec 2026.
+Last updated: 13 Dec 2026.
 
 ## Where the work can happen
 
@@ -32,7 +32,7 @@ real-data run as a command for the Mac, written in the PR description.
 |---|---|---|---|
 | P0 Scaffold | Package, uv lock, CI on synthetic data, run manifest, cost schedule, calendar | **Done** (PR #125) | Met |
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
-| P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135) | Golden test passed; cost model matches a Groww contract note. **Open: the survivorship-free M6 result** |
+| P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. **Open: the survivorship-free M6 result (run on the Mac)** |
 | P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 5 of 7 themes, registry, invariance test. Invariance 100% on synthetic data. **Open:** the Mac invariance run, the dev IC table (pre-registration first), sector map, events and fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | Not started | See blueprint §5 |
 | P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
@@ -42,13 +42,20 @@ real-data run as a command for the Mac, written in the PR description.
 
 ### 1. Close P2: the survivorship-free M6 result
 
-- A runner (an `nsq backtest m6` subcommand, say) that does the following:
-  1. builds the panel from `data/bronze` and the ledger;
-  2. runs `baselines.m6` through `sim.simulate` with the NSE cost model;
-  3. writes the monthly series and a `run_manifest.json`.
-- Test it on the synthetic panel.
-- Run it on the Mac. Compare with the legacy M6 on survivors-only eod2_data over the same months and against the Momentum 50 TRI.
-- Record the result in the trials ledger whichever way it comes out.
+- **Done:** the runner, `nsq backtest m6` (`src/nsequant/backtest.py`), tested on the synthetic panel
+  (`tests/nsequant/test_nsq_backtest.py`). It builds the panel from `data/bronze` and the ledger, runs
+  `baselines.m6` through `sim.simulate` with the NSE cost model, and writes `monthly.csv`, `fills.csv`,
+  `targets.csv`, `summary.json` and `run_manifest.json`. Its monthly series:
+  - `m6`: next-session VWAP, NSE costs, slippage, circuit locks, delistings at a 30% haircut, dividends
+    paid in cash, from ₹10 lakh;
+  - `m6_close`: the same picks with the legacy fill rules (same close, 0.20% a side, price only), so that
+    against `legacy_m6` it shows mostly the survivorship effect (the corporate-action adjustment differs too);
+  - `legacy_m6` (with `--legacy-eod2`): the legacy study on survivors-only eod2_data;
+  - `tri_nifty_midcap150_momentum_50`: the benchmark TRI from `indices.parquet`.
+- **Pre-registered** 13 Dec 2026 in [research/m6-survivorship-free-prereg.md](research/m6-survivorship-free-prereg.md):
+  Dec 2021 – Nov 2026, pass if `m6` beats the Momentum 50 TRI (mean monthly difference > 0, t ≥ 1.5).
+- **Next:** run the command under "Commands" on the Mac, and record the result in
+  the trials ledger whichever way it comes out.
 
 ### 2. P3 labels (`src/nsequant/labels/`): built
 
@@ -117,4 +124,10 @@ is touched once.
 .venv/bin/python -m pytest -q tests/nsequant
 .venv/bin/nsq check data/bronze --ledger data/raw/ca_ledger.csv --allow config/reconcile_allow.csv --canary RELIANCE
 .venv/bin/nsq manifest data/raw/nse_archive data/raw/indices data/raw/corp_actions --verify
+# the survivorship-free M6 result (outputs in runs/, which git ignores); --end is the last complete month's last session
+.venv/bin/nsq backtest m6 data/bronze --ledger data/raw/ca_ledger.csv --start 2021-11-30 --end 2026-11-30 \
+    --legacy-eod2 data/raw/eod2_data/daily --out runs/m6-survivorship-free
+# P3: as-of invariance on real data, then (once the prereg is agreed) the dev-period rank-IC table
+.venv/bin/python -m nsequant.features.check data/bronze --ledger data/raw/ca_ledger.csv --samples 200
+.venv/bin/python -m nsequant.features.ic data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p3_ic
 ```
