@@ -52,8 +52,10 @@ real-data run as a command for the Mac, written in the PR description.
     against `legacy_m6` it shows mostly the survivorship effect (the corporate-action adjustment differs too);
   - `legacy_m6` (with `--legacy-eod2`): the legacy study on survivors-only eod2_data;
   - `tri_nifty_midcap150_momentum_50`: the benchmark TRI from `indices.parquet`.
-- **Next:** write the pre-registration (window and pass bar) before looking at the result, run the command
-  under "Commands" on the Mac, and record the result in the trials ledger whichever way it comes out.
+- **Pre-registered** 13 Dec 2026 in [research/m6-survivorship-free-prereg.md](research/m6-survivorship-free-prereg.md):
+  Dec 2021 – Nov 2026, pass if `m6` beats the Momentum 50 TRI (mean monthly difference > 0, t ≥ 1.5).
+- **Next:** run the command under "Commands" on the Mac, and record the result in
+  the trials ledger whichever way it comes out.
 
 ### 2. P3 labels (`src/nsequant/labels/`)
 
@@ -96,6 +98,6 @@ is touched once.
 .venv/bin/nsq check data/bronze --ledger data/raw/ca_ledger.csv --allow config/reconcile_allow.csv --canary RELIANCE
 .venv/bin/nsq manifest data/raw/nse_archive data/raw/indices data/raw/corp_actions --verify
 # the survivorship-free M6 result (outputs in runs/, which git ignores); --end is the last complete month's last session
-.venv/bin/nsq backtest m6 data/bronze --ledger data/raw/ca_ledger.csv --end 2026-11-30 \
+.venv/bin/nsq backtest m6 data/bronze --ledger data/raw/ca_ledger.csv --start 2021-11-30 --end 2026-11-30 \
     --legacy-eod2 data/raw/eod2_data/daily --out runs/m6-survivorship-free
 ```
