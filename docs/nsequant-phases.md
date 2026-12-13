@@ -5,7 +5,7 @@ The working plan for the rebuild. The full spec, with the reasons and the equati
 This file says where each phase stands and what to do next, so any session can pick up the work.
 Update it whenever a phase moves.
 
-Last updated: 13 Dec 2026.
+Last updated: 14 Dec 2026.
 
 ## Where the work can happen
 
@@ -33,7 +33,7 @@ real-data run as a command for the Mac, written in the PR description.
 | P0 Scaffold | Package, uv lock, CI on synthetic data, run manifest, cost schedule, calendar | **Done** (PR #125) | Met |
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. **Open: the survivorship-free M6 result (run on the Mac)** |
-| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 5 of 7 themes, registry, invariance test. Invariance 100% on synthetic data. **Open:** the Mac invariance run, the dev IC table (pre-registration first), sector map, events and fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
+| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 5 of 7 themes, registry, invariance test. Invariance 100% on synthetic data. **Open:** the Mac invariance run, the dev IC table (pre-registered 14 Dec; runs on the Mac), sector map, events and fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | Not started | See blueprint §5 |
 | P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
@@ -100,8 +100,9 @@ The Hypothesis property tests in the same file are skipped until `hypothesis` is
 
 1. The invariance test on real data:
    `.venv/bin/python -m nsequant.features.check data/bronze --ledger data/raw/ca_ledger.csv --samples 200`
-2. Agree [research/nsq-p3-ic-prereg.md](research/nsq-p3-ic-prereg.md) (how a theme passes, the
-   window, the trial count). Then the dev-period rank-IC table:
+2. The dev-period rank-IC table, pre-registered 14 Dec 2026 in
+   [research/nsq-p3-ic-prereg.md](research/nsq-p3-ic-prereg.md): a theme passes if its signed
+   composite has t > 2; 3 of the 4 testable themes must pass; 4 trials, N 94 → 98.
    `.venv/bin/python -m nsequant.features.ic data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p3_ic`
    Record the result in the prereg and the trials ledger.
 

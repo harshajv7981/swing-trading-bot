@@ -1,4 +1,4 @@
-"""The single-feature rank-IC table (blueprint section 5, P3 verification).
+"""The rank-IC tables, per feature and per theme composite (blueprint section 5, P3 verification).
 
 For each cross-sectional feature, on each decision date (the last session of each week), the rank
 IC is the Spearman correlation across the eligible universe between the feature and the Stage 1
@@ -14,10 +14,13 @@ The panel is cut at `--end` before anything is computed, so no label reads a pri
 (labels of the last 21 sessions come back empty) and the lockbox (2024-01 on) is never read.
 
 It writes `ic_by_date.csv` (one IC per feature and date), `ic_table.csv` (per feature),
-`ic_themes.csv` (per theme) and `run_manifest.json`, and prints the per-feature table as JSON.
+`ic_themes.csv` (per theme, single features), `ic_composites.csv` (the judged number: one signed
+composite per theme) and `run_manifest.json`, and prints the composite table as JSON.
 
-**This is a study.** Its pass bar and how a theme counts as passing must be written down in a
-pre-registration (docs/research/nsq-p3-ic-prereg.md) and the trials ledger before it is run.
+**This is a study**, pre-registered in docs/research/nsq-p3-ic-prereg.md (agreed 2026-12-14). A
+theme passes gate 2 when its composite, an equal-weight mean of its features' cross-sectional ranks
+each multiplied by the sign in `SIGNS`, has a mean IC above 0 with Newey–West t > 2. `SIGNS` is
+part of the pre-registration: changing it after the run is a new trial.
 The `leak_flag` column marks any feature whose mean |IC| exceeds 0.15, the blueprint's leakage
 tripwire, for a check by hand.
 """
@@ -34,6 +37,23 @@ import pandas as pd
 
 LEAK_IC = 0.15
 LAGS = 4
+T_BAR = 2.0
+
+# The direction each feature is expected to earn in, fixed before the run (pre-registration,
+# 2026-12-14). +1: higher value, higher label; -1: lower value, higher label; 0: reported in the
+# single-feature table but left out of its theme's composite (no settled direction).
+SIGNS: dict[str, int] = {
+    # momentum: past winners keep winning; frog_in_pan is negative for smooth momentum
+    "mom_63": 1, "mom_126": 1, "mom_12_1": 1, "mom_12_7": 1, "resmom_12_1": 1, "ind_mom_126": 1,
+    "high_52w": 1, "frog_in_pan": -1,
+    # reversal and lottery: short-term losers and lottery-like names rebound or lag
+    "ret_5": -1, "ret_21": -1, "max_5_21": -1, "vwap_dist_20": -1,
+    # risk: the low-risk anomaly
+    "vol_20": -1, "vol_60": -1, "ivol_60": -1, "beta_252": -1, "downside_beta_252": -1, "skew_60": -1,
+    # liquidity: an illiquidity premium, plus attention and delivery (informed-buying) effects
+    "log_medval_60": -1, "amihud_60": 1, "ar_spread_20": 1, "vsurge_5_60": 1, "deliv_20": 1,
+    "deliv_chg_5_60": 1, "trades_per_cr_20": 0, "lock_count_20": 0, "not_eq": 0,
+}
 
 
 def week_ends(dates: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -93,8 +113,42 @@ def themes(tab: pd.DataFrame, t_bar: float = 2.0) -> pd.DataFrame:
     return out.reset_index()
 
 
+def composites(raws: dict[str, pd.DataFrame], theme_of: dict[str, str], y: pd.DataFrame,
+               mask: pd.DataFrame | None, dates: pd.DatetimeIndex, signs: dict[str, int] = SIGNS,
+               lags: int = LAGS, t_bar: float = T_BAR) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Per theme, the signed equal-weight composite of its features' ranks and its rank IC.
+
+    Each feature is ranked across the eligible names on each date (0 to 1), centred, multiplied by
+    its sign, and the theme's composite is the mean over the features present for that name.
+    Returns (ic_by_date per theme, table with `passes` = mean IC > 0 and t_nw > t_bar)."""
+    from .registry import rank_cs
+
+    missing = sorted(set(raws) - set(signs))
+    if missing:
+        raise ValueError(f"no pre-registered sign for {missing}")
+    parts: dict[str, list[pd.DataFrame]] = {}
+    for name, raw in raws.items():
+        if signs[name]:
+            r = rank_cs(raw.reindex(dates), None if mask is None else mask.reindex(dates)) - 0.5
+            parts.setdefault(theme_of[name], []).append(signs[name] * r)
+    ics, rows = {}, []
+    for th, frames in sorted(parts.items()):
+        stack = np.stack([f.to_numpy(dtype=float) for f in frames])
+        with np.errstate(invalid="ignore"):
+            n = np.isfinite(stack).sum(axis=0)
+            comp = np.where(n > 0, np.nansum(stack, axis=0) / np.maximum(n, 1), np.nan)
+        comp = pd.DataFrame(comp, index=frames[0].index, columns=frames[0].columns)
+        s = rank_ic(comp, y, mask, dates)
+        ics[th] = s
+        t = nw_t(s, lags)
+        rows.append({"theme": th, "features": len(frames), "dates": len(s), "mean_ic": s.mean(),
+                     "t_nw": t, "share_positive": (s > 0).mean(),
+                     "passes": bool(s.mean() > 0 and t > t_bar)})
+    return pd.DataFrame(ics).rename_axis("date").reset_index(), pd.DataFrame(rows)
+
+
 def run(inp, mask: pd.DataFrame, *, start=None, lags: int = LAGS):
-    """(ic_by_date, ic_table, ic_themes, skipped) on the week-end sessions from `start` on."""
+    """(ic_by_date, ic_table, ic_themes, ic_composites, skipped) on the week-end sessions from `start` on."""
     from ..labels import forward
     from . import registry
 
@@ -103,15 +157,17 @@ def run(inp, mask: pd.DataFrame, *, start=None, lags: int = LAGS):
     dates = week_ends(inp.dates)
     if start is not None:
         dates = dates[dates >= pd.Timestamp(start)]
-    ics, theme_of = {}, {}
+    ics, theme_of, raws = {}, {}, {}
     for f, raw in registry.iter_compute(inp):
         if f.kind != "cs":
             continue
         ics[f.name] = rank_ic(raw, y, mask, dates)
         theme_of[f.name] = f.theme
+        raws[f.name] = raw.reindex(dates)
     by_date = pd.DataFrame(ics).rename_axis("date").reset_index()
     tab = table(ics, theme_of, lags)
-    return by_date, tab, themes(tab), registry.skipped(inp)
+    _, comp = composites(raws, theme_of, y, mask, dates, lags=lags)
+    return by_date, tab, themes(tab), comp, registry.skipped(inp)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -143,18 +199,21 @@ def main(argv: list[str] | None = None) -> int:
     mask = el.pivot(index="date", columns="sid", values="eligible").reindex(
         index=inp.dates, columns=inp.sids).fillna(False).astype(bool)
 
-    by_date, tab, th, skipped = run(inp, mask, start=a.start)
+    by_date, tab, th, comp, skipped = run(inp, mask, start=a.start)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     by_date.to_csv(out / "ic_by_date.csv", index=False)
     tab.to_csv(out / "ic_table.csv", index=False)
     th.to_csv(out / "ic_themes.csv", index=False)
+    comp.to_csv(out / "ic_composites.csv", index=False)
     man = manifest.build(data={"bronze": a.bronze, "ledger": manifest.file_hash(a.ledger)},
                          root=Path(__file__).resolve().parents[3])
     man.update({"feature_version": registry.version(), "market": inp.market_name, "start": a.start,
-                "end": a.end, "min_value": a.min_value, "skipped": skipped, "labels_neutral": "market"})
+                "end": a.end, "min_value": a.min_value, "skipped": skipped, "labels_neutral": "market",
+                "signs": SIGNS, "t_bar": T_BAR, "themes_passing": int(comp["passes"].sum()),
+                "leak_flags": tab.loc[tab["leak_flag"], "feature"].tolist()})
     manifest.write(man, out / "run_manifest.json")
-    print(tab.to_json(orient="records", indent=1))
+    print(comp.to_json(orient="records", indent=1))
     return 0
 
 

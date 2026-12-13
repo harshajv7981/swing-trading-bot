@@ -190,12 +190,39 @@ def test_rank_ic_and_newey_west():
 
 def test_ic_run_on_the_synthetic_panel(inp):
     mask = pd.DataFrame(True, index=inp.dates, columns=inp.sids)
-    by_date, tab, themes, skipped = ic.run(inp, mask, start=inp.dates[300])
+    by_date, tab, themes, comp, skipped = ic.run(inp, mask, start=inp.dates[300])
     cs = {f.name for f in registry.usable(inp) if f.kind == "cs"}
     assert set(tab["feature"]) == cs
     assert (by_date["date"] >= inp.dates[300]).all() and len(by_date) > 80
     assert not tab["leak_flag"].any()                            # the generator plants no predictability
     assert set(themes["theme"]) == {"momentum", "reversal", "risk", "liquidity"}
+    assert set(comp["theme"]) == {"momentum", "reversal", "risk", "liquidity"}
+    assert comp["mean_ic"].abs().lt(ic.LEAK_IC).all()
+
+
+def test_every_feature_has_a_preregistered_sign():
+    cs = {f.name for f in registry.all_features() if f.kind == "cs"}
+    assert set(ic.SIGNS) == cs
+    assert set(ic.SIGNS.values()) <= {-1, 0, 1}
+
+
+def test_composite_follows_the_signs():
+    """A theme whose feature predicts the label passes with the right sign and fails with the wrong one."""
+    rng = np.random.default_rng(0)
+    dates = pd.bdate_range("2020-01-01", periods=120)
+    sids = [f"S{i}" for i in range(40)]
+    y = pd.DataFrame(rng.standard_normal((120, 40)), index=dates, columns=sids)
+    good = y + rng.standard_normal((120, 40))
+    noise = pd.DataFrame(rng.standard_normal((120, 40)), index=dates, columns=sids)
+    raws = {"a": good, "b": noise, "c": -good}
+    theme_of = {"a": "t1", "b": "t1", "c": "t2"}
+    _, tab = ic.composites(raws, theme_of, y, None, dates, signs={"a": 1, "b": 0, "c": -1})
+    assert tab.set_index("theme")["passes"].to_dict() == {"t1": True, "t2": True}
+    assert tab.set_index("theme")["features"].to_dict() == {"t1": 1, "t2": 1}
+    _, tab = ic.composites(raws, theme_of, y, None, dates, signs={"a": -1, "b": 0, "c": 1})
+    assert not tab["passes"].any()
+    with pytest.raises(ValueError):
+        ic.composites(raws, theme_of, y, None, dates, signs={"a": 1})
 
 
 def test_ic_command_line_runs_end_to_end(tmp_path, tables, monkeypatch, capsys):
@@ -207,12 +234,12 @@ def test_ic_command_line_runs_end_to_end(tmp_path, tables, monkeypatch, capsys):
     out = tmp_path / "ic"
     assert ic.main([str(tmp_path), "--ledger", str(led), "--start", "2025-03-01", "--end", "2026-06-30",
                     "--min-value", "5e7", "--out", str(out)]) == 0
-    for f in ("ic_by_date.csv", "ic_table.csv", "ic_themes.csv", "run_manifest.json"):
+    for f in ("ic_by_date.csv", "ic_table.csv", "ic_themes.csv", "ic_composites.csv", "run_manifest.json"):
         assert (out / f).exists(), f
     by_date = pd.read_csv(out / "ic_by_date.csv", parse_dates=["date"])
     # nothing after --end is read: the last IC date is at least 21 sessions before it
     assert by_date["date"].max() <= DAYS[DAYS.get_loc(pd.Timestamp("2026-06-30")) - 21]
-    assert "mom_12_1" in capsys.readouterr().out
+    assert '"theme":"momentum"' in capsys.readouterr().out.replace(" ", "")
 
 
 # --- property tests (run when Hypothesis is installed) ----------------------------------------------------
