@@ -76,4 +76,25 @@ passive-twin rule still decide.
 
 ## Results
 
-Filled in after the Mac run, whichever way it comes out, with the run_id from `run_manifest.json`.
+Run on Harsha's Mac on 15 Dec 2026, run_id `3735fc257566058d` (`runs/m6-survivorship-free/`).
+Figures as the Mac session reported them from `summary.json`; check them against that file before merging.
+
+**Verdict: fail.** `m6` beat the Momentum 50 TRI by +0.45% a month on average, but t = 0.79, below
+the pre-registered 1.5. As set out above, the real-money plan for M6 is dropped, and G30 with it.
+The paper trial carries on to October 2027 as a test of the process.
+
+| Series, Dec 2021 – Nov 2026 (60 months) | CAGR | Max drawdown |
+|---|---|---|
+| `m6` (realistic fills, NSE costs) | 20.4% | -30.1% |
+| `m6_close` (legacy fills) | 23.2% | -27.3% |
+| `legacy_m6` (eod2_data) | 24.2% | -25.4% |
+| Momentum 50 TRI | 15.0% | -24.1% |
+
+`m6` volatility 25.2%; 1,765 fills, ₹1.63L in costs, final NAV ₹25.28L from ₹10L.
+
+For information (not judged):
+- `m6` minus `legacy_m6`: -0.28% a month, t = -1.19.
+- `m6_close` minus `legacy_m6` (mostly survivorship): -0.08% a month, t = -0.36.
+- Delistings realised in the window: 0, so the survivorship effect on these 60 months is small.
+- The live-months-only gap to the index (Sep 2022 – Nov 2026) was not reported; still to be read
+  from `monthly.csv`.
