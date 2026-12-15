@@ -316,3 +316,15 @@ def test_frog_in_pan_ignores_float_noise_on_flat_days():
     noisy = ret.mask(ret.eq(0), 1e-16)
     clean, dirty = (momentum.frog_in_pan(SimpleNamespace(close=close, ret=r)) for r in (ret, noisy))
     pd.testing.assert_frame_equal(clean, dirty)
+
+
+def test_check_ignores_float_noise_that_breaks_ties(monkeypatch):
+    from types import SimpleNamespace
+
+    t = pd.Timestamp("2020-01-01")
+    full = pd.DataFrame({"A": [0.0], "B": [0.0], "C": [1.0]}, index=[t])
+    noisy = pd.DataFrame({"A": [1e-16], "B": [-1e-16], "C": [1.0]}, index=[t])
+    monkeypatch.setattr(registry, "compute", lambda inp, names=None: {"f": inp.frame})
+    monkeypatch.setattr(inputs, "build", lambda *a, **k: SimpleNamespace(frame=noisy))
+    bad, _ = check.mismatches(None, [t], full=SimpleNamespace(frame=full, dates=pd.DatetimeIndex([t])))
+    assert bad == []
