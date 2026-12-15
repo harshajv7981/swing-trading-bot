@@ -37,7 +37,7 @@ def test_dataset_on_the_synthetic_panel(synth_ds):
     assert {"date", "sid", "t1", "y", "relevance", "e", "sigma", "weight", "z"} <= set(m.columns)
     assert (m["t1"] > m["date"]).all() and (m["weight"] > 0).all()
     assert set(m["relevance"].unique()) <= set(range(5))
-    assert (pd.DatetimeIndex(m["date"]).dayofweek <= 4).all()
+    assert (pd.DatetimeIndex(m["date"]).day_of_week <= 4).all()
     assert m.groupby("sid")["date"].apply(lambda s: s.diff().dt.days.dropna().min()).min() >= 1
     assert ds.context and set(ds.cs).isdisjoint(ds.context)
     xs = ds.X[ds.cs]

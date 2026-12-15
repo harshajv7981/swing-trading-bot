@@ -47,7 +47,7 @@ replays use **the last 5 years only**, not 2010 onward.
 | 2026-12-03 | [Q20: mid-cap quality screen, forward only](quality-screen-prereg.md) | Pending: forward-only entrant in the October 2027 race; no backtest |
 | 2026-12-12 | [nsequant P3: rank IC by theme, dev period 2015-07 – 2023-12](nsq-p3-ic-prereg.md) | Pending: agreed 2026-12-14, judged after the Mac run (adds 4 trials, N 94 → 98) |
 | 2026-12-13 | [Survivorship-free M6 on nsequant, Dec 2021 – Nov 2026](m6-survivorship-free-prereg.md) | Pending: judged after the Mac run of `nsq backtest m6` (adds 0 rules) |
-| 2026-12-15 | [nsequant P4: Stage 1 and Stage 2 through CPCV, dev period 2015-07 – 2023-12](nsq-p4-models-prereg.md) | Draft: choices open, not run (adds no trials until agreed; with the leans 2 trials, N 98 → 100) |
+| 2026-12-15 | [nsequant P4: Stage 1 and Stage 2 through CPCV, dev period 2015-07 – 2023-12](nsq-p4-models-prereg.md) | Pending: agreed 2026-12-15, judged after the Mac run (adds 2 trials, N 98 → 100) |
 
 Running paper tests with their own rules docs, not counted above:
 [mid-cap momentum trial](momentum-paper-trial.md),
