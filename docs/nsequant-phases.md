@@ -5,7 +5,7 @@ The working plan for the rebuild. The full spec, with the reasons and the equati
 This file says where each phase stands and what to do next, so any session can pick up the work.
 Update it whenever a phase moves.
 
-Last updated: 14 Dec 2026.
+Last updated: 15 Dec 2026.
 
 ## Where the work can happen
 
@@ -34,7 +34,7 @@ real-data run as a command for the Mac, written in the PR description.
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. **Open: the survivorship-free M6 result (run on the Mac)** |
 | P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 5 of 7 themes, registry, invariance test. Invariance 100% on synthetic data. **Open:** the Mac invariance run, the dev IC table (pre-registered 14 Dec; runs on the Mac), sector map, events and fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
-| P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | Not started | See blueprint §5 |
+| P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (draft PR, 15 Dec): all seven parts, tested on synthetic data. **Open:** LightGBM in the lock, the prereg choices ([draft](research/nsq-p4-models-prereg.md)), then the Mac run | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
 | P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
 
@@ -106,7 +106,31 @@ The Hypothesis property tests in the same file are skipped until `hypothesis` is
    `.venv/bin/python -m nsequant.features.ic data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p3_ic`
    Record the result in the prereg and the trials ledger.
 
-### 4. P4 onward
+### 4. P4 models and CPCV (`src/nsequant/models/`, `src/nsequant/validate/`): built
+
+- `models/dataset.py`: the weekly training table (one row per decision date and eligible name):
+  Stage 1 label and grades, triple-barrier z, σ̂_60, uniqueness weights, `t1` for the purge.
+- `models/ranker.py` (LightGBM lambdarank, eq. 4, 5 seeds), `models/ridge.py` (closed-form,
+  penalty by inner purged CV), `models/ensemble.py` (Stage 1 = 0.6 / 0.4 rank blend; the null
+  composite), `models/meta.py` (Stage 2: top-40 candidates, classifier, isotonic calibration,
+  bet size, α), `models/monitor.py` (52-week IC switch to the null, back when the 26-week IC > 0;
+  an IC is used only once its labels have ended).
+- `validate/cpcv.py` (10 groups, 2 test, purge 20, embargo 10: 45 splits, 9 paths; purged
+  k-fold; monthly walk-forward), `validate/stats.py` (IC, Newey–West, PSR, DSR, PBO by CSCV,
+  stationary bootstrap, Hansen SPA, Romano–Wolf StepM, all numpy), `validate/registry.py`
+  (append-only trial registry; N = registry trials + 98), `validate/leakage.py` (permuted-label
+  test), `validate/study.py` (the P4 study and its gate; refuses an `--end` in the lockbox).
+- LightGBM is imported only when used and is **not in the lock yet**, so CI tests the harness
+  with ridge and logistic models (the LightGBM tests skip). Adding it is open choice 1 in the
+  prereg.
+- On synthetic data the permuted-label test passes an honest model and fails a planted leak.
+
+**Next:** settle the prereg's open choices, add LightGBM, then on the Mac (after the P3 IC table,
+which fixes the feature set):
+`.venv/bin/python -m nsequant.validate.study data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p4_cpcv --registry runs/registry.csv`
+Record the result in the prereg and the trials ledger.
+
+### 5. P5 onward
 
 Follow blueprint §5. Every model configuration is a registry trial. The lockbox (2024-01 → 2026-11)
 is touched once.
@@ -131,4 +155,7 @@ is touched once.
 # P3: as-of invariance on real data, then (once the prereg is agreed) the dev-period rank-IC table
 .venv/bin/python -m nsequant.features.check data/bronze --ledger data/raw/ca_ledger.csv --samples 200
 .venv/bin/python -m nsequant.features.ic data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p3_ic
+# P4: once the prereg is agreed and LightGBM is in the lock (after the P3 IC table)
+.venv/bin/python -m nsequant.validate.study data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 \
+    --out runs/p4_cpcv --registry runs/registry.csv
 ```
