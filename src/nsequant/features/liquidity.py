@@ -70,8 +70,17 @@ def ar_spread_20(inp):
 def lock_count_20(inp):
     """Circuit-locked sessions (upper or lower) in the last 20, with the band inferred as in
     `universe.locks` from the last 250 sessions. On the total-adjusted panel close / prev_close − 1
-    is the true move, ex-dates included, so no corporate-action events are needed here."""
-    lk = universe.locks(inp.rows)
+    is the true move, ex-dates included, so no corporate-action events are needed here.
+
+    The band is the max over BAND_WINDOW sessions, not rows: a stock that skips days would
+    otherwise reach back past the declared lookback (the as-of check catches it)."""
+    r = inp.rows
+    day = universe.day_band(r["close"] / r["prev_close"] - 1)
+    wide_day = pd.DataFrame({"date": r["date"], "sid": r["sid"], "b": day}).pivot(index="date", columns="sid", values="b")
+    band = wide_day.reindex(index=inp.dates).rolling(universe.BAND_WINDOW, min_periods=1).max()
+    band = band.rename_axis(index="date", columns="sid").stack().rename("band").reset_index()
+    band = r[["sid", "date"]].merge(band, on=["sid", "date"], how="left")["band"].set_axis(r.index)
+    lk = universe.locks(r, band=band)
     any_lock = (lk["upper_lock"] | lk["lower_lock"]).astype(float)
     wide = lk.assign(lock=any_lock).pivot(index="date", columns="sid", values="lock")
     wide = wide.reindex(index=inp.dates, columns=inp.sids)

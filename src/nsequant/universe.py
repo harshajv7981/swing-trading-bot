@@ -26,6 +26,13 @@ TOL = 0.0005
 BAND_WINDOW = 250
 
 
+def day_band(move: pd.Series) -> pd.Series:
+    """The smallest band each day's move fits in (inf past the widest, NaN where the move is)."""
+    idx = np.searchsorted(BANDS + TOL, move.abs().to_numpy())
+    day = pd.Series(np.where(idx < len(BANDS), BANDS[np.minimum(idx, len(BANDS) - 1)], np.inf), index=move.index)
+    return day.where(move.notna())
+
+
 def locks(rows: pd.DataFrame, events: pd.DataFrame | None = None, band: pd.Series | None = None) -> pd.DataFrame:
     """(sid, date, move, band, upper_lock, lower_lock). `band`, if given, is the known band per row."""
     r = rows[["sid", "date", "high", "low", "close", "prev_close"]].copy()
@@ -36,9 +43,7 @@ def locks(rows: pd.DataFrame, events: pd.DataFrame | None = None, band: pd.Serie
         r["f"], r["div"] = np.nan, np.nan
     r["move"] = r["close"] / (r["prev_close"] * r["f"].fillna(1.0) - r["div"].fillna(0.0)) - 1
     if band is None:
-        idx = np.searchsorted(BANDS + TOL, r["move"].abs().to_numpy())    # smallest band the move fits in
-        day = pd.Series(np.where(idx < len(BANDS), BANDS[np.minimum(idx, len(BANDS) - 1)], np.inf), index=r.index)
-        day[r["move"].isna()] = np.nan
+        day = day_band(r["move"])
         r = r.sort_values(["sid", "date"])
         band = day.loc[r.index].groupby(r["sid"]).transform(lambda x: x.rolling(BAND_WINDOW, min_periods=1).max())
     r["band"] = band
