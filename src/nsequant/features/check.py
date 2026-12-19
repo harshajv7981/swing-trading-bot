@@ -54,8 +54,9 @@ def mismatches(panel, dates, *, names=None, full=None, rtol: float = RTOL, atol:
             a = part[name].loc[t].reindex(w.columns).to_numpy(dtype=float)
             b = w.loc[t].to_numpy(dtype=float)
             ok = _same(a, b, rtol, atol)
-            ra = registry.rank_cs(part[name].loc[[t]].reindex(columns=w.columns)).to_numpy(dtype=float)[0]
-            rb = registry.rank_cs(w.loc[[t]]).to_numpy(dtype=float)[0]
+            # rounded first: price adjustment leaves true ties at ±1e-16, which would break them differently
+            ra = registry.rank_cs(part[name].loc[[t]].reindex(columns=w.columns).round(10)).to_numpy(dtype=float)[0]
+            rb = registry.rank_cs(w.loc[[t]].round(10)).to_numpy(dtype=float)[0]
             rank_ok = _same(ra, rb, 0.0, 1e-12)
             compared += int((~np.isnan(b) | ~np.isnan(a)).sum())
             if not (ok.all() and rank_ok.all()):
