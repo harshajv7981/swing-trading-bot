@@ -328,3 +328,13 @@ def test_check_ignores_float_noise_that_breaks_ties(monkeypatch):
     monkeypatch.setattr(inputs, "build", lambda *a, **k: SimpleNamespace(frame=noisy))
     bad, _ = check.mismatches(None, [t], full=SimpleNamespace(frame=full, dates=pd.DatetimeIndex([t])))
     assert bad == []
+
+
+def test_breadth_ignores_a_flat_close_sitting_on_its_average():
+    from types import SimpleNamespace
+    from nsequant.features import context
+
+    dates = pd.bdate_range("2020-01-01", periods=200)
+    close = pd.DataFrame({"A": np.full(200, 5.9), "B": np.full(200, 5.9)}, index=dates)
+    close.iloc[-1, 1] = 5.9 * (1 + 2e-16)            # float noise from price adjustment
+    assert context.breadth_200(SimpleNamespace(close=close)).iloc[-1] == 0.0
