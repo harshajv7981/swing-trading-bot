@@ -41,5 +41,13 @@ fi
 # downloaded by hand (a new CA export) shows as unrecorded until `nsq manifest <folder>` records it.
 $V/nsq manifest data/raw/nse_archive data/raw/indices data/raw/corp_actions --verify > data/raw/nsq_manifest.json ||
   $V/python -c "from swingbot.momentum import notify; notify('nsequant raw files changed, vanished or unrecorded (data/raw/nsq_manifest.json); a hand download? record it with nsq manifest')"
+# The holdings' closes in tonight's bhavcopy, checked against NSE's own MCP server (swingbot.nse_mcp);
+# never stops the night. Exit 1: a close differs or is missing there; 2: the server or files couldn't be read.
+$V/python -m swingbot.nse_mcp; rc=$?
+if [ $rc -eq 1 ]; then
+  $V/python -c "from swingbot.momentum import notify; notify('A holding close in the bhavcopy differs from NSE MCP: see data/raw/nse_mcp_check.json')"
+elif [ $rc -ne 0 ]; then
+  $V/python -c "from swingbot.momentum import notify; notify('NSE MCP cross-check could not run tonight: see ~/Library/Logs/swingbot/momentum.log')"
+fi
 $V/swingbot-real check
 $V/python -m swingbot.reminders

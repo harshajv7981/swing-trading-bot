@@ -702,6 +702,17 @@ trial books the same month it says whether the 20 match. NSE's terms forbid
 automated collection, so `--fetch` needs `--accept-nse-terms`; the files are
 NSE data and stay in the git-ignored `data/raw/`.
 
+### Cross-check against NSE's MCP server: `python -m swingbot.nse_mcp`
+
+NSE runs a free, read-only MCP server with the same end-of-day bhavcopy data
+([nseindia.com/nse-mcp](https://www.nseindia.com/nse-mcp), no login). Each night
+the Mac job compares the trial holdings' closes in the newest bhavcopy on disk
+with what that server reports, series by series, and notifies on any difference.
+The report goes to the git-ignored `data/raw/nse_mcp_check.json`. NSE's MCP terms
+allow informational, non-commercial use only. The server isn't a replacement for
+the bhavcopy files, because it returns one stock at a time and its prices aren't
+adjusted for corporate actions.
+
 `update` books every finished month-end the ledger lacks, using only prices up
 to that day. It does nothing until the data covers a month-end, and eod2_data
 syncs about weekly. The ledger is `data/state/momentum_trial.json`. The report
