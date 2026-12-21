@@ -283,3 +283,58 @@ def test_inputs_with_a_sector_map_feed_industry_momentum(inp):
     w = registry.compute(inp2, ["ind_mom_126"])["ind_mom_126"]
     t = inp.dates[-1]
     assert w.loc[t].dropna().nunique() == 3
+
+
+def test_lock_band_spans_sessions_not_rows():
+    """A stock that skips days: a 15% move 260 sessions back is outside the 250-session band window."""
+    from types import SimpleNamespace
+    from nsequant.features import liquidity
+
+    dates = pd.bdate_range("2020-01-01", periods=300)
+    keep = [i for i in range(300) if i >= 200 or i % 2 == 0]      # every other day early on
+    close = np.full(300, 100.0)
+    close[39] = 115.0                                             # 15% move: band 0.20 on day 40 ...
+    close[40:] = 115.0
+    close[299] = 115.0 * 1.05                                     # ... a 5% upper lock on the last day
+    rows = pd.DataFrame({"sid": "A", "date": dates[keep], "close": close[keep]})
+    rows["prev_close"] = rows["close"].shift(1).fillna(100.0)
+    rows["high"], rows["low"] = rows["close"], rows["close"].clip(upper=rows["prev_close"])
+    rows = rows.reset_index(drop=True)
+    inp = SimpleNamespace(rows=rows, dates=dates, sids=pd.Index(["A"]))
+    assert liquidity.lock_count_20(inp).iloc[-1, 0] == 1.0
+
+
+def test_frog_in_pan_ignores_float_noise_on_flat_days():
+    from types import SimpleNamespace
+    from nsequant.features import momentum
+
+    dates = pd.bdate_range("2020-01-01", periods=300)
+    close = pd.DataFrame({"A": 100 * 1.001 ** np.arange(300)}, index=dates)
+    close.iloc[::3] = np.nan
+    close = close.ffill()
+    ret = close / close.shift(1) - 1
+    noisy = ret.mask(ret.eq(0), 1e-16)
+    clean, dirty = (momentum.frog_in_pan(SimpleNamespace(close=close, ret=r)) for r in (ret, noisy))
+    pd.testing.assert_frame_equal(clean, dirty)
+
+
+def test_check_ignores_float_noise_that_breaks_ties(monkeypatch):
+    from types import SimpleNamespace
+
+    t = pd.Timestamp("2020-01-01")
+    full = pd.DataFrame({"A": [0.0], "B": [0.0], "C": [1.0]}, index=[t])
+    noisy = pd.DataFrame({"A": [1e-16], "B": [-1e-16], "C": [1.0]}, index=[t])
+    monkeypatch.setattr(registry, "compute", lambda inp, names=None: {"f": inp.frame})
+    monkeypatch.setattr(inputs, "build", lambda *a, **k: SimpleNamespace(frame=noisy))
+    bad, _ = check.mismatches(None, [t], full=SimpleNamespace(frame=full, dates=pd.DatetimeIndex([t])))
+    assert bad == []
+
+
+def test_breadth_ignores_a_flat_close_sitting_on_its_average():
+    from types import SimpleNamespace
+    from nsequant.features import context
+
+    dates = pd.bdate_range("2020-01-01", periods=200)
+    close = pd.DataFrame({"A": np.full(200, 5.9), "B": np.full(200, 5.9)}, index=dates)
+    close.iloc[-1, 1] = 5.9 * (1 + 2e-16)            # float noise from price adjustment
+    assert context.breadth_200(SimpleNamespace(close=close)).iloc[-1] == 0.0
