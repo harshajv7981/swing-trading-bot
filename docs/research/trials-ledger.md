@@ -45,7 +45,7 @@ replays use **the last 5 years only**, not 2010 onward.
 | 2026-11-14 | Survivorship-free M6 (plan removed 2026-12-04, in git history) | Judged test not run (NSE bulk data declined); IIMA cross-check: momentum survives survivorship, weak link to M6 (adds 0 rules) |
 | 2026-12-03 | [The October 2027 list: which method goes to the adviser](oct-2027-race-prereg.md) | Pending: judged at the October 2027 booking; each entrant keeps its own row |
 | 2026-12-03 | [Q20: mid-cap quality screen, forward only](quality-screen-prereg.md) | Pending: forward-only entrant in the October 2027 race; no backtest |
-| 2026-12-12 | [nsequant P3: rank IC by theme, dev period 2015-07 – 2023-12](nsq-p3-ic-prereg.md) | Pending: agreed 2026-12-14, judged after the Mac run (adds 4 trials, N 94 → 98) |
+| 2026-12-12 | [nsequant P3: rank IC by theme, dev period 2015-07 – 2023-12](nsq-p3-ic-prereg.md) | Fail (2 of 4 themes have t > 2, bar 3: momentum 3.73, reversal 2.26, liquidity 1.90, risk 0.51); P4 goes ahead on its own gates; adds 4 trials, N 94 → 98 |
 | 2026-12-13 | [Survivorship-free M6 on nsequant, Dec 2021 – Nov 2026](m6-survivorship-free-prereg.md) | Fail (m6 vs Momentum 50 TRI +0.45%/month, t 0.79 vs bar 1.5; CAGR 20.4% vs 15.0%); M6 and G30 real-money plan dropped (adds 0 rules) |
 | 2026-12-15 | [nsequant P4: Stage 1 and Stage 2 through CPCV, dev period 2015-07 – 2023-12](nsq-p4-models-prereg.md) | Pending: agreed 2026-12-15, judged after the Mac run (adds 2 trials, N 98 → 100) |
 

@@ -1,9 +1,9 @@
 # nsequant P3: rank IC by theme in the dev period
 
-**Status: agreed 2026-12-14, not run.** Written 2026-12-12 with the P3 code (labels, features,
+**Status: agreed 2026-12-14; run 2026-12-20: fails gate 2 (2 of 4 themes, 3 needed).** Written 2026-12-12 with the P3 code (labels, features,
 registry), before any real-data run. Harsha chose the window, the pass rule and the trial count
 on 2026-12-14; the feature signs below are part of this plan and are confirmed with the PR review.
-Nothing below has been run on NSE data.
+Everything above Results was written before the run.
 
 This is the verification step of blueprint §5, phase P3
 ([nsequant-blueprint.md](../nsequant-blueprint.md), [phase plan](../nsequant-phases.md)).
@@ -85,4 +85,30 @@ the signs, `themes_passing` and any leak flags.
 
 ## Results
 
-Not run.
+Run on Harsha's Mac on 20 Dec 2026, run_id `ac1b9c6a22ff96df` (`runs/p3_ic/`), commit `d248dab`,
+`feature_version` `9e1a72820c755ab1`. 439 weekly dates.
+
+**Verdict: fail.** Two of the four testable themes pass; the bar was three.
+
+| Theme (signed composite) | Mean IC | Newey–West t | Weeks with IC > 0 | t > 2 |
+|---|---|---|---|---|
+| Momentum | 0.052 | 3.73 | 66% | Pass |
+| Reversal | 0.018 | 2.26 | 56% | Pass |
+| Liquidity | 0.013 | 1.90 | 58% | Fail |
+| Risk | 0.010 | 0.51 | 47% | Fail |
+
+| Gate | Result |
+|---|---|
+| 1. As-of invariance on real data | Pass: 247 dates, 13,159,781 values, 0 mismatches |
+| 2. At least 3 themes with t > 2 | **Fail: 2** |
+| 3. No feature with \|IC\| above 0.15 | Pass: the largest is 0.050 (mom_12_1) |
+
+- **Changed before the run:** the first invariance check failed, and the fixes (PR #149) changed
+  three feature definitions: lock_count_20, frog_in_pan and breadth_200. The table above was
+  computed after those fixes. No sign, window or bar changed.
+- `not_eq` has no IC, and `ind_mom_126` was skipped for want of the sector map.
+- **Trials:** 4, as planned (N 94 → 98).
+
+**What was decided** (Harsha, 21 Dec 2026): of the two routes above, P4 goes ahead and is judged by
+its own gates. No feature, sign or theme is dropped or tuned on this table; P4 takes every
+registered feature.
