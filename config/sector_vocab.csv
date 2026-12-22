@@ -1,0 +1,106 @@
+industry,sector
+Automobile and Auto Components,Automobile and Auto Components
+Capital Goods,Capital Goods
+Chemicals,Chemicals
+Construction,Construction
+Construction Materials,Construction Materials
+Consumer Durables,Consumer Durables
+Consumer Services,Consumer Services
+Diversified,Diversified
+Fast Moving Consumer Goods,Fast Moving Consumer Goods
+Financial Services,Financial Services
+Forest Materials,Forest Materials
+Healthcare,Healthcare
+Information Technology,Information Technology
+Media Entertainment & Publication,Media Entertainment & Publication
+Metals & Mining,Metals & Mining
+Oil Gas & Consumable Fuels,Oil Gas & Consumable Fuels
+Power,Power
+Realty,Realty
+Services,Services
+Telecommunication,Telecommunication
+Textiles,Textiles
+Utilities,Utilities
+AUTOMOBILE,Automobile and Auto Components
+CEMENT & CEMENT PRODUCTS,Construction Materials
+CONSUMER GOODS,Fast Moving Consumer Goods
+ENERGY,Oil Gas & Consumable Fuels
+FERTILISERS & PESTICIDES,Chemicals
+HEALTHCARE SERVICES,Healthcare
+INDUSTRIAL MANUFACTURING,Capital Goods
+IT,Information Technology
+MEDIA & ENTERTAINMENT,Media Entertainment & Publication
+METALS,Metals & Mining
+PAPER,Forest Materials
+PHARMA,Healthcare
+TELECOM,Telecommunication
+ABRASIVES,Capital Goods
+AIRCONDITIONERS,Consumer Durables
+ALUMINIUM,Metals & Mining
+AUTO ANCILLARIES,Automobile and Auto Components
+AUTOMOBILES - 2 AND 3 WHEELERS,Automobile and Auto Components
+AUTOMOBILES - 4 WHEELERS,Automobile and Auto Components
+BANKS,Financial Services
+BEARINGS,Capital Goods
+BREW/DISTILLERIES,Fast Moving Consumer Goods
+CABLES - TELECOM,Capital Goods
+CASTINGS/FORGINGS,Capital Goods
+CEMENT AND CEMENT PRODUCTS,Construction Materials
+CHEMICALS - INORGANIC,Chemicals
+CHEMICALS - ORGANIC,Chemicals
+CHEMICALS - SPECIALITY,Chemicals
+CIGARETTES,Fast Moving Consumer Goods
+COMPRESSORS / PUMPS,Capital Goods
+COMPUTERS - HARDWARE,Information Technology
+COMPUTERS - SOFTWARE,Information Technology
+CYCLES,Automobile and Auto Components
+DETERGENTS,Fast Moving Consumer Goods
+DIESEL ENGINES,Capital Goods
+DYES AND PIGMENTS,Chemicals
+ELECTRICAL EQUIPMENT,Capital Goods
+ELECTRODES,Capital Goods
+ELECTRONICS - INDUSTRIAL,Capital Goods
+ENGINEERING,Capital Goods
+FASTNERS,Capital Goods
+FERTILISERS,Chemicals
+FINANCE,Financial Services
+FINANCE - HOUSING,Financial Services
+FINANCIAL INSTITUTION,Financial Services
+FOOD AND FOOD PROCESSING,Fast Moving Consumer Goods
+GAS,Oil Gas & Consumable Fuels
+GEMS,Consumer Durables
+GEMS JEWELLERY AND WATCHES,Consumer Durables
+HOTELS,Consumer Services
+LEATHER AND LEATHER PRODUCTS,Consumer Durables
+MINING,Metals & Mining
+MISCELLANEOUS,Diversified
+OIL EXPLORATION/PRODUCTION,Oil Gas & Consumable Fuels
+PACKAGING,Capital Goods
+PAINTS,Consumer Durables
+PAPER AND PAPER PRODUCTS,Forest Materials
+PERSONAL CARE,Fast Moving Consumer Goods
+PESTICIDES AND AGROCHEMICALS,Chemicals
+PETROCHEMICALS,Chemicals
+PHARMACEUTICALS,Healthcare
+PLASTIC AND PLASTIC PRODUCTS,Capital Goods
+PRINTING AND PUBLISHING,Media Entertainment & Publication
+REFINERIES,Oil Gas & Consumable Fuels
+REFRACTORIES,Capital Goods
+SHIPPING,Services
+SOLVENT EXTRACTION,Fast Moving Consumer Goods
+STEEL AND STEEL PRODUCTS,Metals & Mining
+SUGAR,Fast Moving Consumer Goods
+TEA AND COFFEE,Fast Moving Consumer Goods
+TELECOMMUNICATION - EQUIPMENT,Telecommunication
+TELECOMMUNICATION - SERVICES,Telecommunication
+TEXTILE MACHINERY,Capital Goods
+TEXTILE PRODUCTS,Textiles
+TEXTILES - COTTON,Textiles
+TEXTILES - SYNTHETIC,Textiles
+TRADING,Services
+TRANSMISSION TOWERS,Capital Goods
+TRAVEL AND TRANSPORT,Services
+TYRES,Automobile and Auto Components
+"MEDIA, ENTERTAINMENT & PUBLICATION",Media Entertainment & Publication
+OIL & GAS,Oil Gas & Consumable Fuels
+PAPER AND JUTE,Forest Materials

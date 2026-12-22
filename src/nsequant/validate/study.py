@@ -274,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--start", default=None, help=f"first decision date (default {DEV_START})")
     ap.add_argument("--end", default=None, help=f"the panel is cut here (default {DEV_END}; the lockbox is refused)")
     ap.add_argument("--market", default="NIFTY 500")
+    ap.add_argument("--sectors", help="sector map CSV from `nsq sectors` (sid, valid_from, sector); without it labels are market-neutral")
     ap.add_argument("--costs", default="config/nse_costs.toml")
     ap.add_argument("--capital", type=float, default=1e7)
     ap.add_argument("--no-stage2", action="store_true")
@@ -303,7 +304,9 @@ def main(argv: list[str] | None = None) -> int:
         idx = bronze.read_indices(a.bronze)
         market = inputs_mod.market_from_indices(idx, a.market)
         vix = inputs_mod.vix_from_indices(idx)
-    inp = inputs_mod.build(panel, end=end, market=market, vix=vix)
+    smap = pd.read_csv(a.sectors) if a.sectors else None
+    cfg.data["neutral"] = "sector" if a.sectors else "market"
+    inp = inputs_mod.build(panel, end=end, market=market, vix=vix, sector_map=smap)
     raw = panel.get(end=end, asof=end, adjust="none")
     lk = universe.locks(raw, panel.events)
     el = universe.eligible(raw, lk, min_value=cfg.data["min_value"])
@@ -322,7 +325,10 @@ def main(argv: list[str] | None = None) -> int:
     result = run(ds, cfg, rows=rows, events=events, cost=sim.nse(CostModel.load(a.costs)), capital=a.capital,
                  stage2=not a.no_stage2, permuted=not a.no_permuted)
     from ..features import registry as feat_registry
-    man = manifest.build(configs=[a.costs], data={"bronze": a.bronze, "ledger": manifest.file_hash(a.ledger)},
+    data = {"bronze": a.bronze, "ledger": manifest.file_hash(a.ledger)}
+    if a.sectors:
+        data["sectors"] = manifest.file_hash(a.sectors)
+    man = manifest.build(configs=[a.costs], data=data,
                          params=asdict(cfg), root=Path(__file__).resolve().parents[3])
     man.update({"feature_version": feat_registry.version(), "market": inp.market_name, "rows": len(ds),
                 "decision_dates": int(ds.meta["date"].nunique()), "features": ds.cs + ds.context})

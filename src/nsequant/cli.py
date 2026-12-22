@@ -4,6 +4,7 @@
     nsq indices RAW_FOLDER [RAW_FOLDER ...] BRONZE_FOLDER
     nsq manifest RAW_FOLDER [RAW_FOLDER ...] [--verify]
     nsq ledger CA_EXPORT_FOLDER BRONZE_FOLDER LEDGER.csv [--corrections FIXES.csv]
+    nsq sectors LISTS_FOLDER BRONZE_FOLDER --ledger CA.csv --out SECTOR_MAP.csv [--vocab config/sector_vocab.csv]
     nsq check BRONZE_FOLDER --ledger CA.csv [--allow ALLOW.csv] [--canary SYMBOL[=YYYY-MM-DD]] ...
     nsq backtest m6 BRONZE_FOLDER --ledger CA.csv [--out runs/m6] [--end YYYY-MM-DD] [--legacy-eod2 FOLDER] ...
 
@@ -19,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import backtest, manifest
+from . import backtest, manifest, sectors
 from .backtest import DEFAULT_BENCHMARK
 from .ingest import bhavcopy, indices, raw
 from .ingest import corp_actions as ca_export
@@ -45,6 +46,12 @@ def main(argv: list[str] | None = None) -> int:
     led.add_argument("bronze")
     led.add_argument("out", help="ledger CSV; the rows left out go to <out>.skipped.csv")
     led.add_argument("--corrections", help="hand-entered actions (see nsequant.ingest.corp_actions.corrections)")
+    sec = sub.add_parser("sectors", help="NSE constituent lists → a sector map (one sector per security; see nsequant.sectors)")
+    sec.add_argument("lists")
+    sec.add_argument("bronze")
+    sec.add_argument("--ledger", required=True, help="corporate-action CSV (the panel's security ids depend on it)")
+    sec.add_argument("--out", required=True, help="sector map CSV: sid, valid_from, sector")
+    sec.add_argument("--vocab", default="config/sector_vocab.csv", help="industry label → sector name")
     chk = sub.add_parser("check", help="run the reconciliation gate on the bronze store")
     chk.add_argument("bronze")
     chk.add_argument("--ledger", required=True, help="corporate-action CSV (see nsequant.store.corp_actions)")
@@ -112,6 +119,13 @@ def main(argv: list[str] | None = None) -> int:
         skipped.to_csv(f"{a.out}.skipped.csv", index=False)
         print(json.dumps({"actions": len(ledger), **ledger["type"].value_counts().to_dict(),
                           "skipped": len(skipped), "skipped_file": f"{a.out}.skipped.csv"}))
+        return 0
+
+    if a.cmd == "sectors":
+        panel = asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger))
+        smap, report = sectors.build(sectors.read_lists(a.lists), panel.master, sectors.load_vocab(a.vocab))
+        smap.to_csv(a.out, index=False)
+        print(json.dumps({**report, "written": a.out}, indent=1, default=str))
         return 0
 
     canaries = dict((c.split("=", 1) + [None])[:2] for c in a.canary)
