@@ -53,6 +53,9 @@ SIGNS: dict[str, int] = {
     # liquidity: an illiquidity premium, plus attention and delivery (informed-buying) effects
     "log_medval_60": -1, "amihud_60": 1, "ar_spread_20": 1, "vsurge_5_60": 1, "deliv_20": 1,
     "deliv_chg_5_60": 1, "trades_per_cr_20": 0, "lock_count_20": 0, "not_eq": 0,
+    # events: prices drift on in the direction of the announcement return. Added 2026-12-22 for the second P4
+    # attempt (not part of the P3 pre-registration); its own prereg confirms them before any run
+    "ear_3": 1, "results_age": 0,
 }
 
 
@@ -179,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--market", default="NIFTY 500", help="index in indices.parquet used as the market")
     ap.add_argument("--min-value", type=float, default=1e8, help="universe: 60-session median value, ₹")
     ap.add_argument("--sectors", help="sector map CSV from `nsq sectors` (sid, valid_from, sector); without it labels are market-neutral")
+    ap.add_argument("--filings", help="results publications from `nsq filings` (parquet); without it the events features are skipped")
     ap.add_argument("--out", default="runs/p3_ic")
     a = ap.parse_args(argv)
 
@@ -195,7 +199,8 @@ def main(argv: list[str] | None = None) -> int:
         market = inputs_mod.market_from_indices(idx, a.market)
         vix = inputs_mod.vix_from_indices(idx)
     smap = pd.read_csv(a.sectors) if a.sectors else None
-    inp = inputs_mod.build(panel, end=a.end, market=market, vix=vix, sector_map=smap)
+    filed = pd.read_parquet(a.filings) if a.filings else None
+    inp = inputs_mod.build(panel, end=a.end, market=market, vix=vix, sector_map=smap, filings=filed)
     raw = panel.get(end=a.end, asof=a.end, adjust="none")
     el = universe.eligible(raw, universe.locks(raw, panel.events), min_value=a.min_value)
     mask = el.pivot(index="date", columns="sid", values="eligible").reindex(
@@ -211,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
     data = {"bronze": a.bronze, "ledger": manifest.file_hash(a.ledger)}
     if a.sectors:
         data["sectors"] = manifest.file_hash(a.sectors)
+    if a.filings:
+        data["filings"] = manifest.file_hash(a.filings)
     man = manifest.build(data=data,
                          root=Path(__file__).resolve().parents[3])
     man.update({"feature_version": registry.version(), "market": inp.market_name, "start": a.start,

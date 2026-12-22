@@ -5,6 +5,7 @@
     nsq manifest RAW_FOLDER [RAW_FOLDER ...] [--verify]
     nsq ledger CA_EXPORT_FOLDER BRONZE_FOLDER LEDGER.csv [--corrections FIXES.csv]
     nsq sectors LISTS_FOLDER BRONZE_FOLDER --ledger CA.csv --out SECTOR_MAP.csv [--vocab config/sector_vocab.csv]
+    nsq filings RESULTS_FOLDER BRONZE_FOLDER --ledger CA.csv
     nsq check BRONZE_FOLDER --ledger CA.csv [--allow ALLOW.csv] [--canary SYMBOL[=YYYY-MM-DD]] ...
     nsq backtest m6 BRONZE_FOLDER --ledger CA.csv [--out runs/m6] [--end YYYY-MM-DD] [--legacy-eod2 FOLDER] ...
 
@@ -22,10 +23,11 @@ from pathlib import Path
 
 from . import backtest, manifest, sectors
 from .backtest import DEFAULT_BENCHMARK
-from .ingest import bhavcopy, indices, raw
+from .ingest import bhavcopy, filings, indices, raw
 from .ingest import corp_actions as ca_export
 from .portfolio.costs import CostModel
 from .store import asof, bronze, corp_actions, reconcile
+from .store.master import sid_of
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -52,6 +54,10 @@ def main(argv: list[str] | None = None) -> int:
     sec.add_argument("--ledger", required=True, help="corporate-action CSV (the panel's security ids depend on it)")
     sec.add_argument("--out", required=True, help="sector map CSV: sid, valid_from, sector")
     sec.add_argument("--vocab", default="config/sector_vocab.csv", help="industry label → sector name")
+    fil = sub.add_parser("filings", help="NSE results-filing lists → <bronze>/filings.parquet (see nsequant.ingest.filings)")
+    fil.add_argument("results")
+    fil.add_argument("bronze")
+    fil.add_argument("--ledger", required=True, help="corporate-action CSV (the panel's security ids depend on it)")
     chk = sub.add_parser("check", help="run the reconciliation gate on the bronze store")
     chk.add_argument("bronze")
     chk.add_argument("--ledger", required=True, help="corporate-action CSV (see nsequant.store.corp_actions)")
@@ -126,6 +132,14 @@ def main(argv: list[str] | None = None) -> int:
         smap, report = sectors.build(sectors.read_lists(a.lists), panel.master, sectors.load_vocab(a.vocab))
         smap.to_csv(a.out, index=False)
         print(json.dumps({**report, "written": a.out}, indent=1, default=str))
+        return 0
+
+    if a.cmd == "filings":
+        panel = asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger))
+        table, report = filings.build(filings.read(a.results), sid_of(panel.master))
+        path = Path(a.bronze) / "filings.parquet"
+        table.to_parquet(path, index=False)
+        print(json.dumps({**report, "written": str(path)}, indent=1))
         return 0
 
     canaries = dict((c.split("=", 1) + [None])[:2] for c in a.canary)

@@ -33,7 +33,7 @@ real-data run as a command for the Mac, written in the PR description.
 | P0 Scaffold | Package, uv lock, CI on synthetic data, run manifest, cost schedule, calendar | **Done** (PR #125) | Met |
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. Survivorship-free M6 run 15 Dec 2026: **fails** its bar against the Momentum 50 TRI (t 0.79) |
-| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 5 of 7 themes, registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). **Open:** sector map, events and fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
+| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 6 of 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Sector map and two events features built since (section 5), not yet in any run. **Open:** fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (PR #148); prereg [agreed 15 Dec](research/nsq-p4-models-prereg.md). Run 21–22 Dec: **fails** gates 2 and 4. Stage 1 IC 0.030, but IC-IR 0.19, and it beats the null composite on 0 of 9 paths. Stage 2 dropped | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
 | P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
@@ -85,7 +85,8 @@ theme and lookback. `registry.rank_cs` ranks each date to [0, 1]; `registry.wins
 | Risk | σ20, σ60, idiosyncratic σ60, Dimson β252, downside β252, skew 60 | — |
 | Liquidity | log median value 60, Amihud, volume surge, delivery % and its change, trades per ₹ cr, Abdi–Ranaldo spread, lock count 20, non-EQ series flag | Turnover (needs shares outstanding) |
 | Context | Market return 21/126, market σ20, breadth above 200-day average, dispersion; India VIX and its change when the index file has it | FII/DII flows (file not ingested) |
-| Events, fundamentals | — | Filings with publication timestamps (results XBRL, shareholding, bulk/block deals) |
+| Events | Announcement return over three sessions, sessions since results (with `--filings`) | SUE, promoter holding and pledge, bulk/block deals |
+| Fundamentals | — | Results figures with publication timestamps (XBRL) |
 
 The market is the Nifty 500 from `indices.parquet` on the Mac; without it (the synthetic tests) an
 equal-weight proxy is used and named in the inputs.
@@ -140,18 +141,23 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
    **Found while checking:** the eligible universe includes ETFs (ISINs starting INF: LIQUIDBEES,
    NIFTYBEES, GOLDBEES…); LIQUIDBEES alone is eligible on 2,105 days. The P3 and P4 runs ranked them
    with the stocks. The new prereg should exclude them; P3 and P4 stay as run.
-2. **Events from results filings.** NSE's results endpoint (`/api/corporates-financial-results`)
-   lists filings with their ISIN and broadcast time to the second (tested back to Feb 2015), so results dates are
-   point-in-time. That is enough for the price-only event features: the 3-day earnings-announcement
-   return and sessions since results. Checked on 22 Dec: a month's window returns 1,700–1,850 rows, all
-   with a broadcast time, and later-delisted names are there (DHFL, JETAIRWAYS, GRUH, HDFC).
-   - Build: `scripts/fetch_results.py` (one request a month; check 2014 is there too), `ingest/filings.py`
-     (rows with `published_at`; a filing after 15:30 IST counts from the next session),
-     `features/events.py` (the two features), as-of test on planted late filings.
-   - Verify first: companies per results season. Feb 2018 has 944 against 1,334 in Feb 2016, so some
-     filings may be missing. Coverage of the eligible universe by quarter decides if the theme is usable.
+2. **Events** (built 22 Dec 2026): two features, `ear_3` (return over the market in the three sessions
+   around the last results) and `results_age` (sessions since). `scripts/fetch_results.py` downloads two
+   NSE lists, `nsq filings` turns them into `<bronze>/filings.parquet` (company, period, first
+   publication time), and `--filings` on `features.ic`, `features.check` and `validate.study` uses it.
+   A notice after 15:30 IST counts from the next session. Checked on real data, 2014 to Nov 2026:
+   - **The results-filings list alone is not enough.** Its time is that of the structured filing, a
+     median of up to four weeks after the news (March 2018 quarter). The "Financial Result Updates"
+     announcements carry the real time, so the earliest notice of a period counts.
+   - NSE lists filings under a company's old ISIN; one replaced by a split before 2014 is matched by
+     issuer code. Without that, about 15% of the eligible stocks had no results.
+   - Coverage of eligible stocks (ETFs left out), quarters Dec 2014 to Sep 2023, 75 days after the
+     quarter: about 98% in most. March 2020 and 2021 reach 96–98% later (extended deadlines).
+   - **Known gap:** NSE did not use the announcement subject from August to November 2022, and its
+     filings list is short there: June 2022 has 81% and September 2022 94%. The stocks missed keep
+     their previous results' value until it goes stale (126 sessions).
    - Left out: bulk and block deals (NSE's historical endpoint returned 503 on 22 Dec), promoter
-     holding and pledge, SUE (needs XBRL).
+     holding and pledge, SUE (needs the figures).
 3. **Fundamentals.** Results come as XBRL only from late 2018 (0 of 1,854 rows in Feb 2018, 1,629 of
    1,688 in Nov 2018). Before that, only an HTML page per filing. So XBRL fundamentals cover about
    half the 2015–2023 dev period, and year-on-year features start a year later still.
