@@ -16,6 +16,9 @@ from nsequant.store import asof
 DAYS = pd.bdate_range(synth.START, synth.END)
 
 
+FUND = {"gross_prof", "roe", "sales_growth", "earn_yield", "book_price", "sue"}
+
+
 @pytest.fixture(scope="module")
 def tables():
     t = synth.generate()
@@ -58,11 +61,11 @@ def extra_feature():
 def test_registry_lists_every_feature_once_with_theme_and_doc(inp, frames):
     feats = registry.all_features()
     assert len({f.name for f in feats}) == len(feats) >= 30
-    assert {f.theme for f in feats} == {"momentum", "reversal", "risk", "liquidity", "context", "events"}
+    assert {f.theme for f in feats} == {"momentum", "reversal", "risk", "liquidity", "context", "events", "fundamentals"}
     assert all(f.doc and f.lookback >= 0 for f in feats)
-    # everything the synthetic inputs can feed is computed; only sector, filings and VIX features are skipped
-    assert {n for n, _ in registry.skipped(inp)} == {"ind_mom_126", "vix", "vix_chg_20", "ear_3", "results_age"}
-    assert set(frames) == {f.name for f in feats} - {"ind_mom_126", "vix", "vix_chg_20", "ear_3", "results_age"}
+    # everything the synthetic inputs can feed is computed; only sector, filings, fundamentals and VIX features are skipped
+    assert {n for n, _ in registry.skipped(inp)} == {"ind_mom_126", "vix", "vix_chg_20", "ear_3", "results_age"} | FUND
+    assert set(frames) == {f.name for f in feats} - {"ind_mom_126", "vix", "vix_chg_20", "ear_3", "results_age"} - FUND
     for name, w in frames.items():
         assert w.shape == inp.close.shape, name
         assert w.notna().to_numpy().mean() > 0.5, name                   # each produces values

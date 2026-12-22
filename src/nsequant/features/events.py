@@ -4,7 +4,7 @@ Day 0 is the first session whose close comes after the filing (`ingest.filings.d
 need `inp.results` (one row per results filing: sid, and `pos`, the row of its day 0), cut at the as-of
 time; without it they are skipped.
 
-Not built: SUE (needs the results' figures), net bulk and block buying, promoter holding and pledge.
+The theme's third feature, `sue`, needs the results' figures: see `fundamentals`. Not built: net bulk and block buying, promoter holding and pledge.
 """
 
 from __future__ import annotations
