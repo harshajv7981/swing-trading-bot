@@ -47,7 +47,7 @@ replays use **the last 5 years only**, not 2010 onward.
 | 2026-12-03 | [Q20: mid-cap quality screen, forward only](quality-screen-prereg.md) | Pending: forward-only entrant in the October 2027 race; no backtest |
 | 2026-12-12 | [nsequant P3: rank IC by theme, dev period 2015-07 – 2023-12](nsq-p3-ic-prereg.md) | Fail (2 of 4 themes have t > 2, bar 3: momentum 3.73, reversal 2.26, liquidity 1.90, risk 0.51); P4 goes ahead on its own gates; adds 4 trials, N 94 → 98 |
 | 2026-12-13 | [Survivorship-free M6 on nsequant, Dec 2021 – Nov 2026](m6-survivorship-free-prereg.md) | Fail (m6 vs Momentum 50 TRI +0.45%/month, t 0.79 vs bar 1.5; CAGR 20.4% vs 15.0%); M6 and G30 real-money plan dropped (adds 0 rules) |
-| 2026-12-15 | [nsequant P4: Stage 1 and Stage 2 through CPCV, dev period 2015-07 – 2023-12](nsq-p4-models-prereg.md) | Pending: agreed 2026-12-15, judged after the Mac run (adds 2 trials, N 98 → 100) |
+| 2026-12-15 | [nsequant P4: Stage 1 and Stage 2 through CPCV, dev period 2015-07 – 2023-12](nsq-p4-models-prereg.md) | Fail (median path IC 0.030 but IC-IR 0.19 below 0.25; beats the null composite on 0 of 9 paths; Stage 2 cuts the median Sharpe by 0.27 and is dropped); adds 2 trials, N 98 → 100 |
 
 Running paper tests with their own rules docs, not counted above:
 [mid-cap momentum trial](momentum-paper-trial.md),
