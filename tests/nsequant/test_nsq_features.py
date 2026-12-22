@@ -318,6 +318,19 @@ def test_frog_in_pan_ignores_float_noise_on_flat_days():
     pd.testing.assert_frame_equal(clean, dirty)
 
 
+def test_frog_in_pan_is_zero_when_the_year_is_flat_to_float_noise():
+    from types import SimpleNamespace
+    from nsequant.features import momentum
+
+    # uneven moves (one jump, many small falls) back to the starting price, give or take 1e-16
+    close = pd.DataFrame({"A": np.linspace(110, 100, 300)}, index=pd.bdate_range("2020-01-01", periods=300))
+    close.iloc[-1 - momentum.Y] = 100 * (1 + 2e-16)
+    close.iloc[-1] = 100 * (1 - 2e-16)
+    assert close.iloc[-1, 0] / close.iloc[-1 - momentum.Y, 0] != 1
+    got = momentum.frog_in_pan(SimpleNamespace(close=close, ret=close / close.shift(1) - 1))
+    assert got.iloc[-1, 0] == 0
+
+
 def test_check_ignores_float_noise_that_breaks_ties(monkeypatch):
     from types import SimpleNamespace
 
