@@ -78,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--samples", type=int, default=200, help="dates to check")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--end", default="2023-12-31", help="the panel is cut here (dev period end)")
+    ap.add_argument("--sectors", help="sector map CSV from `nsq sectors` (sid, valid_from, sector); without it labels are market-neutral")
     a = ap.parse_args(argv)
 
     from pathlib import Path
@@ -89,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     if (Path(a.bronze) / bronze.INDICES).exists():
         idx = bronze.read_indices(a.bronze)
         market, vix = inputs_mod.market_from_indices(idx), inputs_mod.vix_from_indices(idx)
-    full = inputs_mod.build(panel, end=a.end, market=market, vix=vix)
+    smap = pd.read_csv(a.sectors) if a.sectors else None
+    full = inputs_mod.build(panel, end=a.end, market=market, vix=vix, sector_map=smap)
     # ex-dates and the session before each: where a later corporate action would show
     ev = pd.DatetimeIndex(panel.events["ex_date"].unique()) if len(panel.events) else pd.DatetimeIndex([])
     pos = full.dates.get_indexer(ev)
@@ -97,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     rng = np.random.default_rng(a.seed)
     extra = rng.choice(sorted(extra), size=min(len(extra), a.samples // 4), replace=False) if extra else []
     dates = sample_dates(full.dates, a.samples, a.seed, extra)
-    bad, n = mismatches(panel, dates, full=full, market=market, vix=vix)
+    bad, n = mismatches(panel, dates, full=full, market=market, vix=vix, sector_map=smap)
     print(json.dumps({"dates": len(dates), "values_compared": n, "mismatches": bad,
                       "invariance": "100%" if not bad else "FAILED"}, indent=1))
     return 0 if not bad else 1

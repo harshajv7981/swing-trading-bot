@@ -178,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--end", default="2023-12-31", help="the panel is cut here (dev period end)")
     ap.add_argument("--market", default="NIFTY 500", help="index in indices.parquet used as the market")
     ap.add_argument("--min-value", type=float, default=1e8, help="universe: 60-session median value, ₹")
+    ap.add_argument("--sectors", help="sector map CSV from `nsq sectors` (sid, valid_from, sector); without it labels are market-neutral")
     ap.add_argument("--out", default="runs/p3_ic")
     a = ap.parse_args(argv)
 
@@ -193,7 +194,8 @@ def main(argv: list[str] | None = None) -> int:
         idx = bronze.read_indices(a.bronze)
         market = inputs_mod.market_from_indices(idx, a.market)
         vix = inputs_mod.vix_from_indices(idx)
-    inp = inputs_mod.build(panel, end=a.end, market=market, vix=vix)
+    smap = pd.read_csv(a.sectors) if a.sectors else None
+    inp = inputs_mod.build(panel, end=a.end, market=market, vix=vix, sector_map=smap)
     raw = panel.get(end=a.end, asof=a.end, adjust="none")
     el = universe.eligible(raw, universe.locks(raw, panel.events), min_value=a.min_value)
     mask = el.pivot(index="date", columns="sid", values="eligible").reindex(
@@ -206,10 +208,13 @@ def main(argv: list[str] | None = None) -> int:
     tab.to_csv(out / "ic_table.csv", index=False)
     th.to_csv(out / "ic_themes.csv", index=False)
     comp.to_csv(out / "ic_composites.csv", index=False)
-    man = manifest.build(data={"bronze": a.bronze, "ledger": manifest.file_hash(a.ledger)},
+    data = {"bronze": a.bronze, "ledger": manifest.file_hash(a.ledger)}
+    if a.sectors:
+        data["sectors"] = manifest.file_hash(a.sectors)
+    man = manifest.build(data=data,
                          root=Path(__file__).resolve().parents[3])
     man.update({"feature_version": registry.version(), "market": inp.market_name, "start": a.start,
-                "end": a.end, "min_value": a.min_value, "skipped": skipped, "labels_neutral": "market",
+                "end": a.end, "min_value": a.min_value, "skipped": skipped, "labels_neutral": "sector" if a.sectors else "market",
                 "signs": SIGNS, "t_bar": T_BAR, "themes_passing": int(comp["passes"].sum()),
                 "leak_flags": tab.loc[tab["leak_flag"], "feature"].tolist()})
     manifest.write(man, out / "run_manifest.json")

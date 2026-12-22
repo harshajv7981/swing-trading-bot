@@ -66,9 +66,11 @@ real-data run as a command for the Mac, written in the PR description.
   wins only if it beats the universe's equal-weight return by more than the round-trip cost. The
   default cost is the statutory 0.222%; P4 should pass a per-name cost (spread and impact).
 - `weights.uniqueness`: AFML ch. 4 average uniqueness, overlaps counted per security.
-- **Data gap:** sector-neutral needs NSE's industry classification as of each date, with the date
-  each change was published. It isn't ingested. `nsequant.sectors` is the plug (sid, valid_from,
-  sector); until a map is passed, the label is market-neutral and says so in its `neutral` column.
+- **Sector map (Dec 2026):** `nsq sectors` builds one from NSE's index constituent lists
+  (`scripts/fetch_sector_lists.py`; past copies from the Internet Archive). There are too few dated
+  lists to follow reclassifications, so each security keeps its latest sector for its whole history,
+  and one no list names is "Unclassified" (see `nsequant.sectors`). Pass the map with `--sectors` to
+  `features.ic`, `features.check` and `validate.study`; without it the label is market-neutral.
 
 ### 3. P3 features (`src/nsequant/features/`): five themes built
 
@@ -128,7 +130,31 @@ The Hypothesis property tests in the same file are skipped until `hypothesis` is
 `.venv/bin/python -m nsequant.validate.study data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 --out runs/p4_cpcv --registry runs/registry.csv`
 **Fails:** see [the prereg's results](research/nsq-p4-models-prereg.md#results). Stage 1 is not tuned on it.
 
-### 5. P5 onward
+### 5. A second P4 attempt (started 22 Dec 2026)
+
+The first P4 run failed. A second needs new inputs, a new prereg and its own registry trials. In order:
+
+1. **Sector map** (built, see section 2): sector-neutral labels, industry momentum, and the null
+   composite's industry term. On real data (22 Dec 2026, 23 dated lists from 2006 to 2026): 98.4% of
+   eligible stock-days in 2015–2023 have a sector (97.3% to 99.5% a year).
+   **Found while checking:** the eligible universe includes ETFs (ISINs starting INF: LIQUIDBEES,
+   NIFTYBEES, GOLDBEES…); LIQUIDBEES alone is eligible on 2,105 days. The P3 and P4 runs ranked them
+   with the stocks. The new prereg should exclude them; P3 and P4 stay as run.
+2. **Events from results filings.** NSE's results endpoint (`/api/corporates-financial-results`)
+   lists every filing from 2014 with its ISIN and broadcast time to the second, so results dates are
+   point-in-time. That is enough for the price-only event features: the 3-day earnings-announcement
+   return and sessions since results. Bulk and block deals: NSE's historical endpoint returned 503 on
+   22 Dec; not yet found.
+3. **Fundamentals.** Results come as XBRL only from about late 2018 (none in Feb 2015 or Feb 2017
+   samples; 97% in Feb 2019). Before that, only an HTML page per filing. So XBRL fundamentals cover
+   about half the 2015–2023 dev period; the HTML pages would need their own parser.
+4. **The prereg**, written before any real-data run: the new features, signs, and the stronger null
+   composite (industry momentum, and gross profitability if fundamentals are built).
+
+The dev period (2015-07 → 2023-12) has now been read by P3 and P4; a second attempt is a third
+read. The registry counts it (N grows by its trials), which is how the DSR pays for it.
+
+### 6. P5 onward
 
 On hold: P4 failed, so blueprint §5's fail branch applies, and the trade sheet gives the benchmark
 allocation. A new Stage 1 config (for example with the sector map, events and fundamentals) needs a new
