@@ -28,6 +28,9 @@ NSE renamed its industries over the years (the CNX 500 of 2014 used its old fine
 lists of 2018–20 about 18 upper-case sectors; the lists since 2021 NSE's 2021 classification). Every
 label is mapped to the 2021 sector names by `config/sector_vocab.csv` (columns `industry, sector`,
 matched case-insensitively); a label missing from it stops `build`, so a new name is reviewed by hand.
+Two old labels are wider than any 2021 sector: ENERGY (oil and power; mapped to Oil Gas & Consumable
+Fuels) and CONSUMER GOODS (staples and durables; mapped to Fast Moving Consumer Goods). They decide the
+sector only of companies in no list since 2021: 10 and 33 ISINs on the lists of Dec 2026.
 """
 
 from __future__ import annotations

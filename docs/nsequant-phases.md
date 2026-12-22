@@ -141,13 +141,21 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
    NIFTYBEES, GOLDBEES…); LIQUIDBEES alone is eligible on 2,105 days. The P3 and P4 runs ranked them
    with the stocks. The new prereg should exclude them; P3 and P4 stay as run.
 2. **Events from results filings.** NSE's results endpoint (`/api/corporates-financial-results`)
-   lists every filing from 2014 with its ISIN and broadcast time to the second, so results dates are
+   lists filings with their ISIN and broadcast time to the second (tested back to Feb 2015), so results dates are
    point-in-time. That is enough for the price-only event features: the 3-day earnings-announcement
-   return and sessions since results. Bulk and block deals: NSE's historical endpoint returned 503 on
-   22 Dec; not yet found.
-3. **Fundamentals.** Results come as XBRL only from about late 2018 (none in Feb 2015 or Feb 2017
-   samples; 97% in Feb 2019). Before that, only an HTML page per filing. So XBRL fundamentals cover
-   about half the 2015–2023 dev period; the HTML pages would need their own parser.
+   return and sessions since results. Checked on 22 Dec: a month's window returns 1,700–1,850 rows, all
+   with a broadcast time, and later-delisted names are there (DHFL, JETAIRWAYS, GRUH, HDFC).
+   - Build: `scripts/fetch_results.py` (one request a month; check 2014 is there too), `ingest/filings.py`
+     (rows with `published_at`; a filing after 15:30 IST counts from the next session),
+     `features/events.py` (the two features), as-of test on planted late filings.
+   - Verify first: companies per results season. Feb 2018 has 944 against 1,334 in Feb 2016, so some
+     filings may be missing. Coverage of the eligible universe by quarter decides if the theme is usable.
+   - Left out: bulk and block deals (NSE's historical endpoint returned 503 on 22 Dec), promoter
+     holding and pledge, SUE (needs XBRL).
+3. **Fundamentals.** Results come as XBRL only from late 2018 (0 of 1,854 rows in Feb 2018, 1,629 of
+   1,688 in Nov 2018). Before that, only an HTML page per filing. So XBRL fundamentals cover about
+   half the 2015–2023 dev period, and year-on-year features start a year later still.
+   **To decide before building:** XBRL only (features empty before 2019), or also parse the HTML pages.
 4. **The prereg**, written before any real-data run: the new features, signs, and the stronger null
    composite (industry momentum, and gross profitability if fundamentals are built).
 
