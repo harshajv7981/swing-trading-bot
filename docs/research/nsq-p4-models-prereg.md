@@ -1,8 +1,8 @@
 # nsequant P4: Stage 1 and Stage 2 through combinatorial purged CV, dev period
 
-**Status: agreed 2026-12-15, not run.** Written with the P4 code (models, CPCV harness,
+**Status: agreed 2026-12-15; run 2026-12-21/22: fails (gates 2 and 4); Stage 2 dropped.** Written with the P4 code (models, CPCV harness,
 statistics, registry), before any real-data run. Harsha settled the six choices at the end on
-2026-12-15 ("Use all six suggestions"). Nothing below has been run on NSE data.
+2026-12-15 ("Use all six suggestions"). Everything above Results was written before the run.
 
 This is the verification step of blueprint §5, phase P4
 ([nsequant-blueprint.md](../nsequant-blueprint.md), [phase plan](../nsequant-phases.md)).
@@ -95,3 +95,39 @@ only if it has a registry row (`Registry.require`).
   on Stage 2 if it was kept.
 - **Fail:** the result is recorded here and in the trials ledger. A failed Stage 1 is not tuned
   until it passes; a changed config is a new trial and a new prereg note.
+
+## Results
+
+Run on Harsha's Mac, 21–22 Dec 2026, run_id `eb0d6b363605e983` (`runs/p4_cpcv/`), commit `cc92a93`
+(clean), `feature_version` `9e1a72820c755ab1`, the same as the P3 table. 127,336 rows on 439 weekly
+dates. Registry trials `0d39fe6a39d33493` (Stage 1) and `ee9f7585feeaa283` (Stage 2); N = 100.
+
+**Verdict: fail.** Stage 1 has a real but small signal, and it is weaker than the null composite on
+every path.
+
+| Gate | Result | Bar | |
+|---|---|---|---|
+| 1. Permuted-label IC | 0.0051, t 1.89 | within ±2 s.e. | Pass |
+| 2. Median path mean IC; median path IC-IR | 0.0301; **0.194** | ≥ 0.03; ≥ 0.25 | **Fail** (IC-IR) |
+| 3. Paths with mean IC > 0 | 9 of 9 | ≥ 8 | Pass |
+| 4. Paths beating the null composite | **0 of 9** | ≥ 7 | **Fail** |
+| 5. Stage 2: median path net Sharpe gain | −0.27 (0.245 → −0.023) | ≥ +0.1 | Dropped |
+
+- Path mean IC ranges from 0.020 to 0.037. The null composite (resmom_12_1 and high_52w; the
+  other two terms need data not yet ingested) has a mean IC of 0.045 on the same dates.
+- Stage 1's median path net Sharpe is 0.245 on the placeholder portfolio (top 20, equal weight,
+  weekly), with ₹37–44 lakh of costs per path on ₹1 crore of paper capital.
+- Mean IC by year, model (average of 9 paths) against the null, for information only:
+
+| | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 |
+|---|---|---|---|---|---|---|---|---|---|
+| Stage 1 | 0.044 | −0.007 | 0.038 | 0.090 | 0.097 | 0.013 | 0.013 | 0.004 | −0.021 |
+| Null | 0.031 | −0.012 | 0.027 | 0.090 | 0.119 | 0.016 | 0.048 | 0.040 | 0.036 |
+
+- The permuted-label t of 1.89 is close to the 2.0 limit. It passes, but if this config is ever
+  rerun, more than one shuffle would be worth it.
+
+**What this means, under the rules above:** Stage 1 is not tuned on this result. P5 does not build on
+this Stage 1. Blueprint §5's fail branch applies: the trade sheet gives the benchmark allocation
+(Momentum 50 or Nifty 500 index fund). Any new config, such as one with the missing sector,
+events and fundamentals data, is a new trial and a new prereg note.
