@@ -58,11 +58,11 @@ def extra_feature():
 def test_registry_lists_every_feature_once_with_theme_and_doc(inp, frames):
     feats = registry.all_features()
     assert len({f.name for f in feats}) == len(feats) >= 30
-    assert {f.theme for f in feats} == {"momentum", "reversal", "risk", "liquidity", "context"}
+    assert {f.theme for f in feats} == {"momentum", "reversal", "risk", "liquidity", "context", "events"}
     assert all(f.doc and f.lookback >= 0 for f in feats)
-    # everything the synthetic inputs can feed is computed; only sector and VIX features are skipped
-    assert {n for n, _ in registry.skipped(inp)} == {"ind_mom_126", "vix", "vix_chg_20"}
-    assert set(frames) == {f.name for f in feats} - {"ind_mom_126", "vix", "vix_chg_20"}
+    # everything the synthetic inputs can feed is computed; only sector, filings and VIX features are skipped
+    assert {n for n, _ in registry.skipped(inp)} == {"ind_mom_126", "vix", "vix_chg_20", "ear_3", "results_age"}
+    assert set(frames) == {f.name for f in feats} - {"ind_mom_126", "vix", "vix_chg_20", "ear_3", "results_age"}
     for name, w in frames.items():
         assert w.shape == inp.close.shape, name
         assert w.notna().to_numpy().mean() > 0.5, name                   # each produces values
@@ -316,6 +316,19 @@ def test_frog_in_pan_ignores_float_noise_on_flat_days():
     noisy = ret.mask(ret.eq(0), 1e-16)
     clean, dirty = (momentum.frog_in_pan(SimpleNamespace(close=close, ret=r)) for r in (ret, noisy))
     pd.testing.assert_frame_equal(clean, dirty)
+
+
+def test_frog_in_pan_is_zero_when_the_year_is_flat_to_float_noise():
+    from types import SimpleNamespace
+    from nsequant.features import momentum
+
+    # uneven moves (one jump, many small falls) back to the starting price, give or take 1e-16
+    close = pd.DataFrame({"A": np.linspace(110, 100, 300)}, index=pd.bdate_range("2020-01-01", periods=300))
+    close.iloc[-1 - momentum.Y] = 100 * (1 + 2e-16)
+    close.iloc[-1] = 100 * (1 - 2e-16)
+    assert close.iloc[-1, 0] / close.iloc[-1 - momentum.Y, 0] != 1
+    got = momentum.frog_in_pan(SimpleNamespace(close=close, ret=close / close.shift(1) - 1))
+    assert got.iloc[-1, 0] == 0
 
 
 def test_check_ignores_float_noise_that_breaks_ties(monkeypatch):

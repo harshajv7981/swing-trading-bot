@@ -24,6 +24,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from ..ingest.filings import MARKET_CLOSE
 from . import inputs as inputs_mod, registry
 
 RTOL, ATOL = 1e-7, 1e-10
@@ -37,10 +38,10 @@ def _same(a: np.ndarray, b: np.ndarray, rtol: float, atol: float) -> np.ndarray:
 
 
 def mismatches(panel, dates, *, names=None, full=None, rtol: float = RTOL, atol: float = ATOL,
-               market=None, vix=None, sector_map=None) -> tuple[list[dict], int]:
+               market=None, vix=None, sector_map=None, filings=None) -> tuple[list[dict], int]:
     """(mismatches, values compared). Each mismatch: feature, date, sids that differ, and whether
     the raw value or only the cross-sectional rank differs."""
-    full = full or inputs_mod.build(panel, market=market, vix=vix, sector_map=sector_map)
+    full = full or inputs_mod.build(panel, market=market, vix=vix, sector_map=sector_map, filings=filings)
     full_frames = registry.compute(full, names)
     sessions = full.dates
     back = registry.max_lookback() + 5
@@ -48,7 +49,8 @@ def mismatches(panel, dates, *, names=None, full=None, rtol: float = RTOL, atol:
     for t in pd.DatetimeIndex(sorted(set(dates))):
         i = sessions.get_loc(t)
         start = sessions[i - back] if i >= back else None
-        inp = inputs_mod.build(panel, start=start, end=t, asof=t, market=market, vix=vix, sector_map=sector_map)
+        inp = inputs_mod.build(panel, start=start, end=t, asof=t, market=market, vix=vix, sector_map=sector_map,
+                               filings=None if filings is None else filings[filings["published_at"] <= t + MARKET_CLOSE])
         part = registry.compute(inp, list(full_frames))
         for name, w in full_frames.items():
             a = part[name].loc[t].reindex(w.columns).to_numpy(dtype=float)
@@ -79,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--end", default="2023-12-31", help="the panel is cut here (dev period end)")
     ap.add_argument("--sectors", help="sector map CSV from `nsq sectors` (sid, valid_from, sector); without it labels are market-neutral")
+    ap.add_argument("--filings", help="results publications from `nsq filings` (parquet); without it the events features are skipped")
     a = ap.parse_args(argv)
 
     from pathlib import Path
@@ -91,7 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         idx = bronze.read_indices(a.bronze)
         market, vix = inputs_mod.market_from_indices(idx), inputs_mod.vix_from_indices(idx)
     smap = pd.read_csv(a.sectors) if a.sectors else None
-    full = inputs_mod.build(panel, end=a.end, market=market, vix=vix, sector_map=smap)
+    filed = pd.read_parquet(a.filings) if a.filings else None
+    full = inputs_mod.build(panel, end=a.end, market=market, vix=vix, sector_map=smap, filings=filed)
     # ex-dates and the session before each: where a later corporate action would show
     ev = pd.DatetimeIndex(panel.events["ex_date"].unique()) if len(panel.events) else pd.DatetimeIndex([])
     pos = full.dates.get_indexer(ev)
@@ -99,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     rng = np.random.default_rng(a.seed)
     extra = rng.choice(sorted(extra), size=min(len(extra), a.samples // 4), replace=False) if extra else []
     dates = sample_dates(full.dates, a.samples, a.seed, extra)
-    bad, n = mismatches(panel, dates, full=full, market=market, vix=vix, sector_map=smap)
+    bad, n = mismatches(panel, dates, full=full, market=market, vix=vix, sector_map=smap, filings=filed)
     print(json.dumps({"dates": len(dates), "values_compared": n, "mismatches": bad,
                       "invariance": "100%" if not bad else "FAILED"}, indent=1))
     return 0 if not bad else 1

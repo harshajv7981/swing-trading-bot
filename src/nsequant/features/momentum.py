@@ -89,9 +89,10 @@ def frog_in_pan(inp):
     """Information discreteness (Da, Gurun, Warachka 2014): sgn(r_252) · (%neg − %pos) days.
 
     Negative = momentum that built up in many small moves (the kind that persists).
-    A flat day comes out as ±1e-16 after price adjustment, so |r| < 1e-10 counts as zero."""
+    A flat day or year comes out as ±1e-16 after price adjustment, so |r| < 1e-10 counts as zero."""
     r = inp.ret.mask(inp.ret.abs() < 1e-10, 0.0)
+    year = _ret(inp, Y)
     n = r.notna().astype(float).rolling(Y, min_periods=1).sum()
     neg = (r < 0).astype(float).rolling(Y, min_periods=1).sum()
     pos = (r > 0).astype(float).rolling(Y, min_periods=1).sum()
-    return (np.sign(_ret(inp, Y)) * (neg - pos) / n).where(n >= 200)
+    return (np.sign(year.mask(year.abs() < 1e-10, 0.0)) * (neg - pos) / n).where(n >= 200)
