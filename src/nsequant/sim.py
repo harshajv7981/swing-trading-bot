@@ -10,6 +10,7 @@ fill at the next session's VWAP each stock trades, plus slippage and the NSE cos
 - on an ex-date, held shares are divided by the price factor and the dividend is paid in cash.
   shortcut: a demerger is booked as extra parent shares of equal value, not as shares of the
   new company; book the child separately if a strategy should be able to keep it;
+- cash earns `cash_rate` (by session: the fraction earned since the one before), nothing by default;
 - a held stock with no row for `delist_after` sessions is realised at its last close × `haircut`.
 
 `fill="close"` fills at the target date's own close with no locks, participation or slippage:
@@ -71,7 +72,7 @@ class Result:
 def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame | None = None,
              fill: str = "vwap_next", cost=flat(0.0), capital: float = 1e7, whole_shares: bool = True,
              participation: float = 0.10, delist_after: int | None = 20, haircut: float = 0.7,
-             eta: float = ETA) -> Result:
+             eta: float = ETA, cash_rate: pd.Series | None = None) -> Result:
     if fill not in ("vwap_next", "close"):
         raise ValueError(f"fill must be vwap_next or close, not {fill!r}")
     rows = rows.dropna(subset=["close"])
@@ -83,6 +84,7 @@ def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame 
     evs = {} if events is None or not len(events) else {
         d: list(zip(g["sid"], g["f"], g["div"])) for d, g in events.groupby("ex_date")}
 
+    interest = {} if cash_rate is None else cash_rate.to_dict()
     shares, cash, last, seen, pending = {}, float(capital), {}, {}, {}
     nav, fills = {}, []
 
@@ -99,6 +101,8 @@ def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame 
 
     for i, d in enumerate(sessions):
         today = day_rows[d]
+        if i:
+            cash *= 1 + interest.get(d, 0.0)
         for sid, f, div in evs.get(d, []):
             if sid in shares:
                 cash += shares[sid] * div
