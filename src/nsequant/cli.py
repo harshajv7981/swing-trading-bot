@@ -6,6 +6,7 @@
     nsq ledger CA_EXPORT_FOLDER BRONZE_FOLDER LEDGER.csv [--corrections FIXES.csv]
     nsq sectors LISTS_FOLDER BRONZE_FOLDER --ledger CA.csv --out SECTOR_MAP.csv [--vocab config/sector_vocab.csv]
     nsq filings RESULTS_FOLDER BRONZE_FOLDER --ledger CA.csv
+    nsq fundamentals RESULTS_FOLDER XBRL_FOLDER BRONZE_FOLDER --ledger CA.csv
     nsq check BRONZE_FOLDER --ledger CA.csv [--allow ALLOW.csv] [--canary SYMBOL[=YYYY-MM-DD]] ...
     nsq backtest m6 BRONZE_FOLDER --ledger CA.csv [--out runs/m6] [--end YYYY-MM-DD] [--legacy-eod2 FOLDER] ...
 
@@ -23,7 +24,7 @@ from pathlib import Path
 
 from . import backtest, manifest, sectors
 from .backtest import DEFAULT_BENCHMARK
-from .ingest import bhavcopy, filings, indices, raw
+from .ingest import bhavcopy, filings, indices, raw, xbrl
 from .ingest import corp_actions as ca_export
 from .portfolio.costs import CostModel
 from .store import asof, bronze, corp_actions, reconcile
@@ -58,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
     fil.add_argument("results")
     fil.add_argument("bronze")
     fil.add_argument("--ledger", required=True, help="corporate-action CSV (the panel's security ids depend on it)")
+    fun = sub.add_parser("fundamentals", help="XBRL results files → <bronze>/fundamentals.parquet (see nsequant.ingest.xbrl)")
+    fun.add_argument("results")
+    fun.add_argument("xbrl")
+    fun.add_argument("bronze")
+    fun.add_argument("--ledger", required=True, help="corporate-action CSV (the panel's security ids depend on it)")
     chk = sub.add_parser("check", help="run the reconciliation gate on the bronze store")
     chk.add_argument("bronze")
     chk.add_argument("--ledger", required=True, help="corporate-action CSV (see nsequant.store.corp_actions)")
@@ -140,6 +146,16 @@ def main(argv: list[str] | None = None) -> int:
         path = Path(a.bronze) / "filings.parquet"
         table.to_parquet(path, index=False)
         print(json.dumps({**report, "written": str(path)}, indent=1))
+        return 0
+
+    if a.cmd == "fundamentals":
+        panel = asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger))
+        files = xbrl.figures(a.xbrl, xbrl.listed(a.results, sid_of(panel.master)))
+        table = xbrl.build(files, panel.events)
+        path = Path(a.bronze) / "fundamentals.parquet"
+        table.to_parquet(path, index=False)
+        print(json.dumps({"files": len(files), "rows": len(table), "companies": int(table["sid"].nunique()),
+                          "share_filled": table.iloc[:, 3:].notna().mean().round(3).to_dict(), "written": str(path)}, indent=1))
         return 0
 
     canaries = dict((c.split("=", 1) + [None])[:2] for c in a.canary)

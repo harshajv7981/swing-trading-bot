@@ -62,7 +62,7 @@ def feature(name: str, theme: str, lookback: int, *, needs: tuple[str, ...] = ()
 
 
 def _load() -> None:
-    from . import context, events, liquidity, momentum, reversal, risk  # noqa: F401  (registers on import)
+    from . import context, events, fundamentals, liquidity, momentum, reversal, risk  # noqa: F401  (registers on import)
 
 
 def all_features() -> list[Feature]:

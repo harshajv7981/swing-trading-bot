@@ -18,6 +18,9 @@ Fields:
   security's daily return that session is used (a proxy, marked in `market_name`).
 - `vix`: India VIX closes, if given.
 - `results`: results filings with their day 0 (`nsequant.ingest.filings`), if given.
+- `fund`: figures from results (`nsequant.ingest.xbrl`) with their day 0, if given. With them come
+  `raw_close`, the close as published, and `share_mult`, the running product of splits and bonuses,
+  because a market value needs a price level and a share count of the same day.
 - `sector`: the sector in force on each date (`nsequant.sectors`), if a map is given.
 
 Only the scale-free use of adjusted prices is safe: a later split rescales every earlier price by
@@ -34,6 +37,7 @@ import pandas as pd
 
 from .. import sectors as sectors_mod
 from ..ingest import filings as filings_mod
+from ..store.corp_actions import share_mult
 
 PRICE_FIELDS = ["close", "open", "high", "low", "vwap", "prev_close"]
 
@@ -56,6 +60,9 @@ class Inputs:
     vix: pd.Series | None = None
     sector: pd.DataFrame | None = None
     results: pd.DataFrame | None = None   # results filings: sid, pos (the row of day 0 in `dates`)
+    fund: pd.DataFrame | None = None      # results figures: sid, pos and the table's columns
+    raw_close: pd.DataFrame | None = None
+    share_mult: pd.DataFrame | None = None
     rows: pd.DataFrame = field(default=None, repr=False)   # the long adjusted rows, for universe.locks
 
     @property
@@ -96,11 +103,20 @@ def vix_from_indices(indices: pd.DataFrame, name: str = "INDIA VIX") -> pd.Serie
     return s.rename(name) if len(s) else None
 
 
+def _since_first_close(table: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataFrame:
+    """`table` with `pos`, the row of its day 0, without what is not out yet by the last session."""
+    pos = filings_mod.day0(table["published_at"], dates)
+    # position 0 also takes everything from before the first session: its day 0 is unknown
+    keep = (pos > 0) & (pos < len(dates))
+    return table[keep].assign(pos=pos[keep]).reset_index(drop=True)
+
+
 def build(panel, start=None, end=None, asof=None, *, market: pd.Series | None = None,
           vix: pd.Series | None = None, sector_map: pd.DataFrame | None = None,
-          filings: pd.DataFrame | None = None) -> Inputs:
+          filings: pd.DataFrame | None = None, fundamentals: pd.DataFrame | None = None) -> Inputs:
     """Wide inputs from an `asof.Panel`. `asof` defaults to `end` (and both to the panel's last day).
-    `filings`: results publications (`ingest.filings`); those after the as-of day's close are not read."""
+    `filings`: results publications (`ingest.filings`); those after the as-of day's close are not read.
+    `fundamentals`: figures from results (`ingest.xbrl`), read the same way."""
     asof = asof if asof is not None else end
     rows = panel.get(start=start, end=end, asof=asof, adjust="total")
     dates = pd.DatetimeIndex(sorted(rows["date"].unique()), name="date")
@@ -108,15 +124,20 @@ def build(panel, start=None, end=None, asof=None, *, market: pd.Series | None = 
 
     results = None
     if filings is not None:
-        pos = filings_mod.day0(filings["published_at"], dates)
-        # position 0 also takes every filing from before the first session: its day 0 is unknown
-        keep = (pos > 0) & (pos < len(dates))
-        results = pd.DataFrame({"sid": filings.loc[keep, "sid"], "pos": pos[keep]}).reset_index(drop=True)
+        results = _since_first_close(filings, dates)[["sid", "pos"]]
 
     def wide(col: str) -> pd.DataFrame:
         return rows.pivot(index="date", columns="sid", values=col).reindex(index=dates, columns=sids)
 
     num = {c: wide(c).astype(float) for c in PRICE_FIELDS + ["value", "volume", "deliv_qty"]}
+    fund = raw_close = mult = None
+    if fundamentals is not None:
+        fund = _since_first_close(fundamentals, dates)
+        raw = panel.get(start=start, end=end, asof=asof, adjust="none")
+        raw_close = raw.pivot(index="date", columns="sid", values="close").reindex(index=dates, columns=sids).astype(float)
+        mult = pd.DataFrame(share_mult(panel.events, np.tile(sids, len(dates)), np.repeat(dates.to_numpy(), len(sids)))
+                            .reshape(len(dates), len(sids)), index=dates, columns=sids)
+
     trades = wide("trades").astype(float) if "trades" in rows.columns and rows["trades"].notna().any() else None
     if market is None:
         ret = num["close"] / num["close"].shift(1) - 1
@@ -127,4 +148,5 @@ def build(panel, start=None, end=None, asof=None, *, market: pd.Series | None = 
                   prev_close=num["prev_close"], value=num["value"], volume=num["volume"], deliv=num["deliv_qty"],
                   series=wide("series"), market=market, market_name=name, trades=trades,
                   vix=vix.reindex(dates) if vix is not None else None,
-                  sector=sectors_mod.asof_wide(sector_map, dates, sids), results=results, rows=rows)
+                  sector=sectors_mod.asof_wide(sector_map, dates, sids), results=results,
+                  fund=fund, raw_close=raw_close, share_mult=mult, rows=rows)

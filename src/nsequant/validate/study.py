@@ -276,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--market", default="NIFTY 500")
     ap.add_argument("--sectors", help="sector map CSV from `nsq sectors` (sid, valid_from, sector); without it labels are market-neutral")
     ap.add_argument("--filings", help="results publications from `nsq filings` (parquet); without it the events features are skipped")
+    ap.add_argument("--fundamentals", help="results figures from `nsq fundamentals` (parquet); without it those features are skipped")
     ap.add_argument("--costs", default="config/nse_costs.toml")
     ap.add_argument("--capital", type=float, default=1e7)
     ap.add_argument("--no-stage2", action="store_true")
@@ -307,8 +308,9 @@ def main(argv: list[str] | None = None) -> int:
         vix = inputs_mod.vix_from_indices(idx)
     smap = pd.read_csv(a.sectors) if a.sectors else None
     filed = pd.read_parquet(a.filings) if a.filings else None
+    fund = pd.read_parquet(a.fundamentals) if a.fundamentals else None
     cfg.data["neutral"] = "sector" if a.sectors else "market"
-    inp = inputs_mod.build(panel, end=end, market=market, vix=vix, sector_map=smap, filings=filed)
+    inp = inputs_mod.build(panel, end=end, market=market, vix=vix, sector_map=smap, filings=filed, fundamentals=fund)
     raw = panel.get(end=end, asof=end, adjust="none")
     lk = universe.locks(raw, panel.events)
     el = universe.eligible(raw, lk, min_value=cfg.data["min_value"])
@@ -332,6 +334,8 @@ def main(argv: list[str] | None = None) -> int:
         data["sectors"] = manifest.file_hash(a.sectors)
     if a.filings:
         data["filings"] = manifest.file_hash(a.filings)
+    if a.fundamentals:
+        data["fundamentals"] = manifest.file_hash(a.fundamentals)
     man = manifest.build(configs=[a.costs], data=data,
                          params=asdict(cfg), root=Path(__file__).resolve().parents[3])
     man.update({"feature_version": feat_registry.version(), "market": inp.market_name, "rows": len(ds),
