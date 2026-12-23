@@ -38,6 +38,12 @@ def risk_free(factors: pd.DataFrame, sessions) -> pd.Series:
     return out
 
 
+def carry(close: pd.Series, sessions) -> pd.Series:
+    """Index closes on every session, a missing one (NSE has no index file for 11 sessions of 2014–2016)
+    filled with the last close before it, at most 5 sessions old."""
+    return close.reindex(pd.DatetimeIndex(sessions)).ffill(limit=5)
+
+
 def summary(r: pd.Series, rf: pd.Series) -> dict:
     nav = (1 + r).cumprod()
     return {"sharpe": sharpe(r - rf.reindex(r.index), 252), "cagr": float(nav.iloc[-1] ** (252 / len(r)) - 1),
@@ -105,7 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     idx = bronze.read_indices(a.bronze)
     close = {k: idx[(idx["index"] == n) & (idx["kind"] == kind)].set_index("date")["close"].sort_index().loc[:DEV_END]
              for k, n, kind in (("bench", BENCHMARK, "tri"), ("market", MARKET, "price"))}
-    rf = risk_free(pd.read_csv(a.factors, na_values="NA"), sorted(rows["date"].unique()))
+    sessions = sorted(rows["date"].unique())
+    rf = risk_free(pd.read_csv(a.factors, na_values="NA"), sessions)
+    close["market"] = carry(close["market"], sessions)
 
     result = run(scores, rows, close["bench"], close["market"], rf, events=events, capital=a.capital)
     cfg = trial(scores_run)

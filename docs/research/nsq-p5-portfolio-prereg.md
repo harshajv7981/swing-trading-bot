@@ -154,6 +154,14 @@ fourth read of the dev period.
 6. **The three rule changes** above: fixed κ, volatility cap, narrower tax term.
 7. **No rework on 2015–2023 if it fails.**
 
+## Notes made after the agreement
+
+- **2026-12-23, before any result:** the first start of run A crashed while setting the first path's exposure. It
+  computed no Sharpe, saved nothing and added no trial. NSE has no index file for 11 sessions of 2014–2016, two of them
+  decision dates (4 September and 16 October 2015), so the bear brake had no Nifty 500 close. **Fix:** the last
+  close before the gap is carried forward. Checked on index data alone: the brake is off on both dates, and against
+  leaving the gaps out it differs in 1 of 439 weeks (28 December 2018). No rule or bar changed.
+
 ## Results
 
 Not run yet.
