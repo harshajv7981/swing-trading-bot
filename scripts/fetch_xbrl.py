@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import http.client
 import sys
 import time
 import urllib.error
@@ -77,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             refused, opener = refused + 1, None
             print(f"{name}: {e!r}", file=sys.stderr, flush=True)
-        except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:   # also a reply cut short
             refused, opener = refused + 1, None
             print(f"{name}: {e!r}", file=sys.stderr, flush=True)
         else:

@@ -156,3 +156,42 @@ def test_nsq_fundamentals_writes_the_table(tmp_path, tables, panel, capsys):
     got = pd.read_parquet(tmp_path / "bronze" / "fundamentals.parquet")
     assert list(got.columns) == xbrl.COLUMNS and got["shares"].tolist() == [100]
     assert str(got["published_at"].iloc[0]) == "2018-08-10 12:01:00"
+
+
+def test_the_download_survives_a_reply_cut_short_and_a_missing_file(tmp_path, monkeypatch):
+    import http.client
+    import importlib.util
+    import io
+    import urllib.error
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "fetch_xbrl.py"
+    spec = importlib.util.spec_from_file_location("fetch_xbrl", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    (tmp_path / "raw/results").mkdir(parents=True)
+    (tmp_path / "raw/results/Quarterly_201808.json").write_text(json.dumps([
+        {"isin": f"INE00{i}A01011", "toDate": "30-Jun-2018", "consolidated": "Consolidated", "broadCastDate": "10-Aug-2018 12:00:00",
+         "exchdisstime": "10-Aug-2018 12:01:00", "xbrl": f"https://x/{i}.xml"} for i in range(4)]))
+    ids = {f"INE00{i}A01011": f"S{i}" for i in range(4)}
+    asked = []
+
+    class Site:
+        def open(self, url, timeout):
+            asked.append(url)
+            if len(asked) == 1:
+                raise http.client.IncompleteRead(b"<x")
+            if url.endswith("2.xml") and len(asked) > 1:
+                raise urllib.error.HTTPError(url, 404, "gone", {}, None)
+            return io.BytesIO(xml(**COMPANY))
+
+    monkeypatch.setattr(script, "session", Site)
+    monkeypatch.setattr(script, "ever_eligible", lambda *a: (set(ids.values()), ids))
+    monkeypatch.setattr(script.time, "sleep", lambda s: None)
+    run = ["--accept-nse-terms", "--data", str(tmp_path)]
+    assert script.main(run) == 0 and script.main(run) == 0                  # the second run picks up what the first missed
+    out = tmp_path / "raw/xbrl"
+    assert sorted(p.name for p in out.glob("*.gz")) == ["0.xml.gz", "1.xml.gz", "3.xml.gz"]
+    assert (out / "no_file.txt").read_text().split() == ["2.xml"]
+    n = len(asked)
+    assert script.main(run) == 0 and len(asked) == n                        # nothing left to ask for
