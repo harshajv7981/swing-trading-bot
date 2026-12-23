@@ -1,6 +1,7 @@
 # nsequant P4, second attempt: Stage 1 with sector, events and fundamentals data
 
-**Status: proposed 2026-12-23, not yet agreed. Nothing here has been run.** The first attempt
+**Status: agreed 2026-12-23, not yet run.** Harsha settled the seven choices at the end the same day
+("Agree to all seven"). Everything above Results was written before the run. The first attempt
 ([nsq-p4-models-prereg.md](nsq-p4-models-prereg.md)) failed: IC-IR 0.19 against a bar of 0.25, and 0
 of 9 paths beat the null composite. Its rule: "Any new config, such as one with the missing sector,
 events and fundamentals data, is a new trial and a new prereg note." This is that note. No rank IC and
@@ -125,9 +126,7 @@ does not correct for that; the deflated Sharpe ratio in P5 and P6 does, through 
   stock-days from 2021, less before ([phase plan](../nsequant-phases.md), section 5).
 - Residual momentum still removes the market only, not the sector.
 
-## Choices to settle before the run
-
-Each is written above as recommended. "Use all seven" is enough to agree.
+## Choices made (Harsha, 2026-12-23)
 
 1. **Sector-neutral label**, as the blueprint asks. Keeping the market-neutral one would compare more
    directly with the first attempt, but would leave the sector map mostly unused.
