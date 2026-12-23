@@ -35,7 +35,7 @@ real-data run as a command for the Mac, written in the PR description.
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. Survivorship-free M6 run 15 Dec 2026: **fails** its bar against the Momentum 50 TRI (t 0.79) |
 | P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built** (PR #147, later themes in section 5): labels, 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Rerun 23 Dec with the sector map, events and fundamentals (section 5): **passes**, 3 of 6 (momentum, reversal, events) | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (PR #148); prereg [agreed 15 Dec](research/nsq-p4-models-prereg.md). Run 21–22 Dec: **fails** gates 2 and 4. Stage 1 IC 0.030, but IC-IR 0.19, and it beats the null composite on 0 of 9 paths. Stage 2 dropped. [Second attempt](research/nsq-p4-second-prereg.md) 23 Dec, Stage 1 only: **passes** all its gates (IC 0.045, IC-IR 0.35, beats both nulls on 8 of 9 paths), by a small margin (section 5) | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
-| P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not built; open since the second P4 attempt passed. [Prereg](research/nsq-p5-portfolio-prereg.md) proposed 23 Dec | See blueprint §5 |
+| P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not built; open since the second P4 attempt passed. [Prereg](research/nsq-p5-portfolio-prereg.md) agreed 23 Dec | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
 
 ## Next steps, in order
@@ -198,7 +198,7 @@ The registry counts them (N = 107), which is how the DSR pays for it.
 ### 6. P5 onward
 
 Open: P5 builds on the Stage 1 of the second P4 attempt, at its settings and without Stage 2,
-by the [P5 prereg](research/nsq-p5-portfolio-prereg.md) (proposed 23 Dec 2026, not agreed). Until P5 and
+by the [P5 prereg](research/nsq-p5-portfolio-prereg.md) (agreed 23 Dec 2026). Until P5 and
 P6 pass, the trade sheet gives the benchmark allocation. Follow blueprint §5. Every model configuration is a registry trial. The lockbox (2024-01 → 2026-11)
 is touched once.
 

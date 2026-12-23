@@ -1,7 +1,7 @@
 # nsequant P5: does the Stage 1 ranking make a portfolio worth holding?
 
-**Status: proposed 2026-12-23, not agreed, nothing built or run.** The seven choices near the end are
-Harsha's to settle. Everything above Results is written before any run. P5 is open because the
+**Status: agreed 2026-12-23, not yet run.** Harsha settled the seven choices near the end the same day
+("Agree to all seven"). Everything above Results was written before any run. P5 is open because the
 [second P4 attempt](nsq-p4-second-prereg.md) passed; the design is the
 [blueprint](../nsequant-blueprint.md)'s §3.4, §4.3 (M7 to M9) and §4.5.
 
@@ -46,6 +46,18 @@ no path's model is retrained or changed.
 The best case, on code that mostly exists: top 20 by score, equal weight, weekly, **no costs, no spread or
 impact, no tax**, with the two exposure rules below (volatility target and bear brake).
 
+```bash
+.venv/bin/python -m nsequant.validate.stopcheck data/bronze --ledger data/raw/ca_ledger.csv \
+    --scores runs/p4_second --factors data/raw/indices/iima_4f_monthly_sba.csv \
+    --out runs/p5_stop --registry runs/registry.csv
+```
+
+- The volatility target needs the strategy's returns at full exposure (Eq. 9), so each path is first run at
+  E = 1 and that run's past returns set E. Locks and the 10% participation cap still apply.
+- The last decision is on 24 November 2023, because P4's labels need the 20 sessions after it. The
+  holdings then run to the year's end. P4's Sharpe was measured the same way.
+- Checked before the run, with costs on: the runner's prices, locks and events give P4's saved Sharpe and costs
+  exactly on paths 0, 3 and 5.
 - **Go on to run B** only if the Sharpe over the risk-free rate is above the index's on at least 7 of 9
   paths.
 - **Otherwise P5 fails here** and the optimiser, risk model and tax engine are not built.
@@ -129,18 +141,18 @@ fourth read of the dev period.
 - Dividend tax at 31.2% assumes the 30% slab, without surcharge.
 - Spread and impact are modelled, not measured.
 
-## Choices for Harsha
+## Choices made (Harsha, 2026-12-23)
 
-1. **Run the stop check first** (recommended), or build the full portfolio whatever it would show.
-2. **Stop bar:** above the index's Sharpe on 7 of 9 paths, free of costs and tax (recommended). A lower
+1. **Run the stop check first**, not the full portfolio whatever it would show.
+2. **Stop bar:** above the index's Sharpe on 7 of 9 paths, free of costs and tax. A lower
    bar, such as 0.9, would let through a portfolio already behind the index before costs.
-3. **Keep the blueprint's bars**, though together they are very hard to pass (recommended). Lowering them now
+3. **Keep the blueprint's bars**, though together they are very hard to pass. Lowering them now
    would follow from seeing the P4 result.
-4. **Add gate 8**, the model must beat the price-only null (recommended). P4 left that open.
-5. **Tax:** today's rates throughout, dividends at the 30% slab, and the index untaxed as in the blueprint
-   (recommended). Judging against the index fund after fee and tax would be about 2 points a year easier.
-6. **The three rule changes** above: fixed κ, volatility cap, narrower tax term (recommended).
-7. **No rework on 2015–2023 if it fails** (recommended).
+4. **Add gate 8**, the model must beat the price-only null. P4 left that open.
+5. **Tax:** today's rates throughout, dividends at the 30% slab, and the index untaxed as in the blueprint.
+   Judging against the index fund after fee and tax would be about 2 points a year easier.
+6. **The three rule changes** above: fixed κ, volatility cap, narrower tax term.
+7. **No rework on 2015–2023 if it fails.**
 
 ## Results
 
