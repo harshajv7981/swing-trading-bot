@@ -13,9 +13,9 @@ is ranked again to [0, 1].
 
 The **null composite** (blueprint section 3.3) is the equal-weight mean of the cross-sectional
 z-scores of residual momentum 12-1, 52-week-high proximity, industry momentum and gross
-profitability. shortcut: industry momentum needs the sector map and gross profitability the
-filings, so until those are ingested it is the mean of the first two (the features present in the
-dataset are used).
+profitability (the last two only when the dataset has them). Industry momentum is one value per
+sector, so against sector-neutral labels it only adds noise; `PRICE_NULL`, the first two alone, is
+the composite the first P4 attempt lost to, and the study makes Stage 1 beat both.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from .ridge import Ridge
 
 BLUEPRINT = {"lgbm": {"weight": 0.6}, "ridge": {"weight": 0.4}}
 NULL_FEATURES = ("resmom_12_1", "high_52w", "ind_mom_126", "gross_prof")
+PRICE_NULL = NULL_FEATURES[:2]
 
 
 def make(name: str, opts: dict):

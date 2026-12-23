@@ -54,7 +54,7 @@ SIGNS: dict[str, int] = {
     "log_medval_60": -1, "amihud_60": 1, "ar_spread_20": 1, "vsurge_5_60": 1, "deliv_20": 1,
     "deliv_chg_5_60": 1, "trades_per_cr_20": 0, "lock_count_20": 0, "not_eq": 0,
     # events: prices drift on in the direction of the announcement return. Added 2026-12-22 for the second P4
-    # attempt (not part of the P3 pre-registration); its own prereg confirms them before any run
+    # attempt (not part of the P3 pre-registration); fixed in docs/research/nsq-p4-second-prereg.md
     "ear_3": 1, "results_age": 0, "sue": 1,
     # fundamentals, added with them: profitable and cheap companies earn more; growth has no settled direction
     "gross_prof": 1, "roe": 1, "earn_yield": 1, "book_price": 1, "sales_growth": 0,

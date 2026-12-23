@@ -1,5 +1,5 @@
 """The P4 study: Stage 1 and Stage 2 through combinatorial purged CV, judged by the P4 gate
-(blueprint section 5; pre-registration docs/research/nsq-p4-models-prereg.md).
+(blueprint section 5; pre-registrations docs/research/nsq-p4-models-prereg.md and nsq-p4-second-prereg.md).
 
 Run on real data on the Mac only (NSE data never leaves it):
 
@@ -11,9 +11,10 @@ What it does, in order:
 1. Builds the weekly dataset (`models.dataset`) on the dev period. The panel is cut at `--end`
    (at most 2023-12-31), so no label reads a lockbox price; a later `--end` is refused.
 2. **Stage 1 through CPCV** (10 groups, 2 test, purge 20, embargo 10: 45 fits, 9 paths). Per path:
-   the weekly rank IC against y, its mean, IC-IR and Newey–West t, and the null composite's IC on
-   the same dates.
-3. **Permuted-label test**: the same Stage 1 config and CV on labels shuffled within each date.
+   the weekly rank IC against y, its mean, IC-IR and Newey–West t, and on the same dates the IC of
+   the null composite and of its two price features alone. Stage 1 must beat both.
+3. **Permuted-label test**: the same Stage 1 config and CV on labels shuffled within each date
+   (`SHUFFLES` times).
 4. **Stage 2 through the same splits**: on each split, Stage 1 is refitted in a purged k-fold inside
    the training rows to get out-of-sample scores to learn from, then the meta-labeler is fitted and
    sizes the test candidates.
@@ -46,6 +47,7 @@ from .stats import ic_by_date, ic_summary, sharpe
 
 DEV_START, DEV_END, LOCKBOX_START = "2015-07-01", "2023-12-31", "2024-01-01"
 LAGS = 4
+SHUFFLES = 5
 GATE = {"permuted_se": 2.0, "ic": 0.03, "ic_ir": 0.25, "paths_ic_positive": 8, "paths_beat_null": 7,
         "stage2_sharpe_gain": 0.1}
 
@@ -84,18 +86,20 @@ def stage1_cpcv(ds, cfg: Config, splits=None) -> cpcv.Result:
 
 
 def stage1_report(ds, res: cpcv.Result, lags: int = LAGS) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(path_ic: one row per path, ic_by_date: date × path ICs plus the null composite's)."""
+    """(path_ic: one row per path, ic_by_date: date × path ICs plus the two null composites')."""
     dates = ds.meta["date"].to_numpy()
     y = ds.meta["y"].to_numpy(float)
     null = ic_by_date(dates, ensemble.null_score(ds), y)
-    by_date = {"null": null}
+    price = ic_by_date(dates, ensemble.null_score(ds, ensemble.PRICE_NULL), y)
+    by_date = {"null": null, "null_price": price}
     rows = []
     for p in res.paths.columns:
         ic = ic_by_date(dates, res.paths[p].to_numpy(), y)
         by_date[f"path{p}"] = ic
         s = ic_summary(ic, lags)
-        nl = null.reindex(ic.index)
-        rows.append({"path": p, **s, "null_mean_ic": float(nl.mean()), "beats_null": bool(s["mean_ic"] > nl.mean())})
+        nl, pr = float(null.reindex(ic.index).mean()), float(price.reindex(ic.index).mean())
+        rows.append({"path": p, **s, "null_mean_ic": nl, "null_price_mean_ic": pr,
+                     "beats_null": bool(s["mean_ic"] > max(nl, pr))})
     return pd.DataFrame(rows), pd.DataFrame(by_date).rename_axis("date").reset_index()
 
 
@@ -178,14 +182,14 @@ def gate(path_ic: pd.DataFrame, permuted: dict | None, sharpes: pd.DataFrame | N
 
 
 def run(ds, cfg: Config | None = None, *, rows=None, events=None, cost=None, stage2: bool = True,
-        permuted: bool = True, capital: float = 1e7, seed: int = 0) -> dict:
+        permuted: bool = True, capital: float = 1e7, shuffles: int = SHUFFLES) -> dict:
     """The whole study on one dataset. Without `rows` (simulator input), no Sharpe is computed."""
     cfg = cfg or Config()
     cv = make_cv(cfg)
     splits = cv.splits(ds.meta["date"], ds.meta["t1"], ds.sessions)
     res = stage1_cpcv(ds, cfg, splits)
     path_ic, by_date = stage1_report(ds, res)
-    perm = leakage.permuted_label_test(ds, stage1_factory(cfg), cv, seed=seed, splits=splits) if permuted else None
+    perm = leakage.permuted_label_test(ds, stage1_factory(cfg), cv, seeds=range(shuffles), splits=splits) if permuted else None
     sizes = stage2_cpcv(ds, cfg, res) if stage2 and "z" in ds.meta else None
     sharpes, returns = None, {}
     if rows is not None:
@@ -310,6 +314,9 @@ def main(argv: list[str] | None = None) -> int:
     filed = pd.read_parquet(a.filings) if a.filings else None
     fund = pd.read_parquet(a.fundamentals) if a.fundamentals else None
     cfg.data["neutral"] = "sector" if a.sectors else "market"
+    # part of the trial's id: the same models on other features are another trial
+    cfg.data["inputs"] = [n for n in ("sectors", "filings", "fundamentals") if getattr(a, n)]
+    cfg.data["funds"] = False                # universe.eligible leaves exchange-traded funds out
     inp = inputs_mod.build(panel, end=end, market=market, vix=vix, sector_map=smap, filings=filed, fundamentals=fund)
     raw = panel.get(end=end, asof=end, adjust="none")
     lk = universe.locks(raw, panel.events)

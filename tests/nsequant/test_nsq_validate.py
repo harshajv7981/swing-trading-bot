@@ -4,6 +4,7 @@ Synthetic data only (planted toy datasets and nsequant.synth); no NSE data."""
 
 import json
 from itertools import combinations
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -150,12 +151,12 @@ def test_spa_and_stepm():
 
 def test_registry_counts_trials(tmp_path):
     reg = Registry(tmp_path / "registry.csv")
-    assert reg.n_trials() == PRIOR_TRIALS == 98
+    assert reg.n_trials() == PRIOR_TRIALS == 104
     a = reg.record("p4_stage1", {"b": 1, "a": [1, 2]}, {"ic": np.float64(0.03)}, phase="P4", sharpe=0.1, periods=100)
     b = reg.record("p4_stage1", {"a": [1, 2], "b": 1}, {"ic": 0.04}, phase="P4", sharpe=0.2, periods=100)
     assert a == b == config_hash({"a": [1, 2], "b": 1})          # key order does not matter
     c = reg.record("p4_stage2", {"a": 2}, {}, phase="P4", sharpe=np.nan)
-    assert reg.n_trials() == 98 + 2
+    assert reg.n_trials() == 104 + 2
     assert len(reg.rows()) == 3 and reg.has(c)
     assert json.loads(reg.trials().set_index("trial_id").loc[a, "metrics"])["ic"] == 0.04
     assert reg.sr_variance() == pytest.approx(np.var([0.2], ddof=1)) if False else np.isnan(reg.sr_variance())
@@ -168,8 +169,8 @@ def test_registry_counts_trials(tmp_path):
 
 def test_permuted_label_test_passes_an_honest_model(make_toy):
     ds = make_toy(n_dates=60, n_names=30, beta=0.5)
-    out = leakage.permuted_label_test(ds, ridge_only, cpcv.CPCV(**SMALL_CV), seed=1)
-    assert out["passes"], out
+    out = leakage.permuted_label_test(ds, ridge_only, cpcv.CPCV(**SMALL_CV), seeds=(1, 2))
+    assert out["passes"] and len(out["mean_ic_by_seed"]) == 2, out
 
 
 class Peek:
@@ -183,7 +184,7 @@ class Peek:
 
 def test_permuted_label_test_catches_a_leak(make_toy):
     ds = make_toy(n_dates=60, n_names=30, beta=0.0)
-    out = leakage.permuted_label_test(ds, Peek, cpcv.CPCV(**SMALL_CV), seed=1)
+    out = leakage.permuted_label_test(ds, Peek, cpcv.CPCV(**SMALL_CV), seeds=(1,))
     assert not out["passes"] and out["mean_ic"] > 0.9
 
 
@@ -209,6 +210,17 @@ def test_study_on_a_planted_signal(make_toy):
     assert m.shape == (len(ds), 5) and (m.to_numpy() >= 0).all()
     assert ((m > 0).sum(axis=0) > 0).all()                       # Stage 2 sizes some candidates
     assert {"s0", "m0", "y"} <= set(res["scores"].columns)
+
+
+def test_stage1_must_beat_the_price_null_too(make_toy):
+    ds = make_toy(n_dates=60, n_names=30, beta=0.6)
+    y = ds.meta["y"].to_numpy()
+    ds.Xz["resmom_12_1"], ds.Xz["high_52w"], ds.Xz["ind_mom_126"] = y, y, -5 * y     # the third spoils the full composite
+    paths = pd.DataFrame({0: ds.Xz["f0"].to_numpy()})
+    pi, by_date = study.stage1_report(ds, SimpleNamespace(paths=paths))
+    r = pi.iloc[0]
+    assert r["null_mean_ic"] < r["mean_ic"] < r["null_price_mean_ic"] and not r["beats_null"]
+    assert {"null", "null_price", "path0"} <= set(by_date.columns)
 
 
 def test_study_without_signal_fails_the_gate(make_toy):

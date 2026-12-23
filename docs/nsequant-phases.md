@@ -121,7 +121,7 @@ The Hypothesis property tests in the same file are skipped until `hypothesis` is
 - `validate/cpcv.py` (10 groups, 2 test, purge 20, embargo 10: 45 splits, 9 paths; purged
   k-fold; monthly walk-forward), `validate/stats.py` (IC, Newey–West, PSR, DSR, PBO by CSCV,
   stationary bootstrap, Hansen SPA, Romano–Wolf StepM, all numpy), `validate/registry.py`
-  (append-only trial registry; N = registry trials + 98), `validate/leakage.py` (permuted-label
+  (append-only trial registry; N = registry trials + 104), `validate/leakage.py` (permuted-label
   test), `validate/study.py` (the P4 study and its gate; refuses an `--end` in the lockbox).
 - LightGBM (in the lock since 15 Dec) is imported only when a model uses it. The prereg,
   [agreed 15 Dec](research/nsq-p4-models-prereg.md), fixes the blueprint settings: 2 trials, N 98 → 100.
@@ -184,8 +184,10 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
      in 2019–2023). NSE no longer serves about 160 files, mostly smaller private banks'.
    - As-of check on real data with the sector map, events and fundamentals: 100% (247 dates, 15.1 million values).
    - Not built: accruals and debt to equity (cash flow only from Sep 2021, borrowings from Sep 2022).
-4. **The prereg**, written before any real-data run: the new features, signs, and the stronger null
-   composite (industry momentum, and gross profitability).
+4. **The prereg**, [agreed 23 Dec 2026](research/nsq-p4-second-prereg.md), not yet run:
+   sector-neutral labels, funds left out (`universe.eligible`), Stage 1 only, and it must beat two null
+   composites. Industry momentum is one value per sector, so it adds only noise against a
+   sector-neutral label; the four-feature null alone could have been an easier bar.
 
 The dev period (2015-07 → 2023-12) has now been read by P3 and P4; a second attempt is a third
 read. The registry counts it (N grows by its trials), which is how the DSR pays for it.

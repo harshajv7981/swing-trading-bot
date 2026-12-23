@@ -6,7 +6,7 @@ labels. The same model is then put through the same CPCV. If nothing leaks (no r
 training and a test set, no label overlaps a test label, no feature reads the future), its
 out-of-sample rank IC against the shuffled labels is noise: the gate is |mean IC| within 2
 Newey–West standard errors of 0. The per-date IC is averaged over the paths first (each date has
-one prediction per path).
+one prediction per path), then over several shuffles, which makes a small leak easier to see.
 
 The two other deterministic tests live elsewhere: as-of invariance in `features.check` (P3), and
 the future-shift test with the portfolio simulator (P5).
@@ -46,14 +46,17 @@ def path_ic(ds, result: cpcv.Result, y=None, lags: int = 4) -> tuple[list[dict],
     return [ic_summary(s, lags) for s in per], pd.concat(per, axis=1).mean(axis=1)
 
 
-def permuted_label_test(ds, factory: Callable, cv: cpcv.CPCV | None = None, *, seed: int = 0,
+def permuted_label_test(ds, factory: Callable, cv: cpcv.CPCV | None = None, *, seeds=(0,),
                         lags: int = 4, splits=None) -> dict:
+    import pandas as pd
     cv = cv or cpcv.CPCV()
-    yp = permute_within_dates(ds.meta, seed)
-    dp = ds.with_labels(yp)
-    res = cpcv.run(len(dp), dp.meta["date"], dp.meta["t1"], dp.sessions, fit_predict(dp, factory), cv, splits)
-    _, mean_ic = path_ic(dp, res, yp, lags)
-    s = ic_summary(mean_ic, lags)
+    per = {}
+    for seed in seeds:
+        yp = permute_within_dates(ds.meta, seed)
+        dp = ds.with_labels(yp)
+        res = cpcv.run(len(dp), dp.meta["date"], dp.meta["t1"], dp.sessions, fit_predict(dp, factory), cv, splits)
+        per[seed] = path_ic(dp, res, yp, lags)[1]
+    s = ic_summary(pd.concat(per, axis=1).mean(axis=1), lags)
     se = s["se_nw"]
     ok = bool(np.isfinite(se) and abs(s["mean_ic"]) <= BAR_SE * abs(se))
-    return {**s, "seed": seed, "bar": f"|mean IC| <= {BAR_SE} s.e.", "passes": ok}
+    return {**s, "mean_ic_by_seed": {k: float(v.mean()) for k, v in per.items()}, "bar": f"|mean IC| <= {BAR_SE} s.e.", "passes": ok}

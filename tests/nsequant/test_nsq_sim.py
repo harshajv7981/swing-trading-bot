@@ -68,6 +68,10 @@ def test_eligibility_follows_listing_series_suspension_and_liquidity(raw, lk):
     capped = universe.eligible(raw, lk, min_value=5e7, max_rank=5)
     assert capped.groupby("date")["eligible"].sum().max() == 5
 
+    fund = {ok.iloc[-1].idxmax(): "INF000A01011"}               # the same rows as an exchange-traded fund
+    el = universe.eligible(raw.replace({"sid": fund}), lk.replace({"sid": fund}), min_value=5e7)
+    assert el["eligible"].any() and not el.loc[el["sid"] == "INF000A01011", "eligible"].any()
+
 
 # --- simulator mechanics on a hand-made panel ------------------------------------------------------------
 

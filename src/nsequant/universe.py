@@ -7,7 +7,7 @@ look-ahead. Two functions:
   does not re-base the previous close on an ex-date, so the reference price there is
   `prev_close · f − dividend`.
 - `eligible(rows, locks)`: the entry filter. BE/BZ and other non-EQ series may be held but
-  never entered.
+  never entered, and exchange-traded funds (ISIN starting INF) are not stocks: never eligible.
 
 Departures from the blueprint, both because a band inferred from moves cannot tell a calm
 large cap from a 5%-band stock:
@@ -72,7 +72,7 @@ def eligible(rows: pd.DataFrame, lk: pd.DataFrame, *, min_sessions: int = 252, m
     ok = ((listed.cumsum() >= min_sessions) & (med >= min_value) & (close >= min_price)
           & (zero.rolling(60, min_periods=1).sum() <= max_zero_days)
           & (lock.astype(float).rolling(20, min_periods=1).sum() <= max_lock_days)
-          & wide("series").isin(series))
+          & wide("series").isin(series) & ~value.columns.str.startswith("INF"))
     rank = med.where(ok).rank(axis=1, ascending=False, method="first")
     ok &= rank <= max_rank
     long = lambda w, name: w.rename_axis(index="date", columns="sid").stack().rename(name).reset_index()  # noqa: E731
