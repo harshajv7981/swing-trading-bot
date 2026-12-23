@@ -18,6 +18,7 @@ and quarter, `<bronze>/fundamentals.parquet`:
   files only from September 2022. It is empty for banks, which report no cost of goods.
 - `share_base` is the share count taken back to before the ledger's first split or bonus, so that
   `store.corp_actions.share_mult` brings it to any later date.
+- About 1% of the files are in a wrong unit (a hundred times too large, say): `clean` leaves them out.
 - Not built for the same reason: accruals (cash flow only from September 2021) and debt to equity.
 """
 
@@ -94,14 +95,6 @@ def parse(blob: bytes) -> dict[str, float | str]:
     profit = first(num("ProfitOrLossAttributableToOwnersOfParent"), num("ProfitLossForPeriod"),
                    num("ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates"), num("ProfitLossForThePeriod"))
     capital, face = num("PaidUpValueOfEquityShareCapital"), num("FaceValueOfEquityShareCapital")
-    capital = capital if capital > 0 else np.nan
-    shares = capital / face if face > 0 else np.nan
-    # a few companies file capital in the wrong unit: more than 10 times off what earnings per share implies
-    eps = first(num("BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations"),
-                num("BasicEarningsPerShareAfterExtraordinaryItems"))
-    off = abs(shares * eps / profit)
-    if off < 0.1 or off > 10:
-        capital = shares = np.nan
     # "reserves" outside the year-end file may be last year's
     year_end = text.get(("DateOfEndOfFinancialYear", QUARTER)) == text.get(("DateOfEndOfReportingPeriod", QUARTER), "")
     reserves = first(num("ReserveExcludingRevaluationReserves", YEAR_TO_DATE)) if year_end else np.nan
@@ -109,8 +102,11 @@ def parse(blob: bytes) -> dict[str, float | str]:
         "sales": sales,
         "gross": np.nan if bank or np.isnan(goods).all() else sales - np.nansum(goods),
         "profit": profit,
-        "equity": first(num("EquityAttributableToOwnersOfParent", BALANCE), num("Equity", BALANCE), capital + reserves),
-        "shares": shares}
+        "equity": first(num("EquityAttributableToOwnersOfParent", BALANCE), num("Equity", BALANCE)),
+        "reserves": reserves, "capital": capital,
+        "shares": capital / face if capital > 0 and face > 0 else np.nan,
+        "eps": first(num("BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations"),
+                     num("BasicEarningsPerShareAfterExtraordinaryItems"))}
 
 
 def figures(folder: str | Path, files: pd.DataFrame) -> pd.DataFrame:
@@ -138,8 +134,8 @@ def _one_basis(fig: pd.DataFrame) -> pd.DataFrame:
     out = {"sales_growth": sales / sales.shift(4).where(sales.shift(4) > 0) - 1,
            "sue": change / change.rolling(8, min_periods=4).std(),
            "profit_ttm": ttm(profit), "equity": equity,
-           "roe": ttm(profit) / equity_ok, "gross_prof": ttm(wide("gross")) / equity_ok, "shares": wide("shares")}
-    reach = {"sales_growth": CHAIN, "sue": 12, "profit_ttm": 4, "equity": 4, "roe": 4, "gross_prof": 4, "shares": 1}
+           "roe": ttm(profit) / equity_ok, "gross_prof": ttm(wide("gross")) / equity_ok, "share_base": wide("share_base")}
+    reach = {"sales_growth": CHAIN, "sue": 12, "profit_ttm": 4, "equity": 4, "roe": 4, "gross_prof": 4, "share_base": 1}
     cols = {}
     for name, v in out.items():
         v = v.where(at.notna())
@@ -148,34 +144,57 @@ def _one_basis(fig: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(cols)
 
 
-def _share_base(t: pd.DataFrame, events: pd.DataFrame) -> list[float]:
-    """Share counts before any split of the ledger, for `t` in order of publication within each sid.
+def _share_base(f: pd.DataFrame, events: pd.DataFrame) -> list[float]:
+    """Share counts before any split of the ledger, for files in order of publication within each sid.
 
     A count is the quarter-end's, or already the filing date's when a split fell in between: the one
     nearer to the count before is taken. Companies hardly ever cancel half their shares, while filings
-    with a wrong unit or face value do occur, so a count that falls that far (or grows tenfold) is
-    taken for an error and the one before stays, as it does when a count is missing."""
-    at_end = t["shares"] / share_mult(events, t["sid"], t["period_end"].to_numpy())
-    at_filing = t["shares"] / share_mult(events, t["sid"], t["published_at"].to_numpy())
+    with a wrong unit or face value do occur, so a count that falls that far (or grows ninefold: a tenfold unit is a common error) is
+    taken for an error and the one before stays, as it does when a count is missing. So is one that
+    nearly doubles or more while earnings per share still fits the count before. A company's first
+    count has none before it: it must be within ten times of what earnings per share implies."""
+    at_end = f["shares"] / share_mult(events, f["sid"], f["period_end"].to_numpy())
+    at_filing = f["shares"] / share_mult(events, f["sid"], f["published_at"].to_numpy())
+    off = (f["shares"] * f["eps"] / f["profit"]).abs()
     out, last, sid = [], np.nan, None
-    for s, a, b in zip(t["sid"], at_end, at_filing):
+    for s, a, b, x in zip(f["sid"], at_end, at_filing, off):
         if s != sid:
             last, sid = np.nan, s
         if np.isnan(last):
-            last = a if a == b else np.nan   # a first count that could be either date's: wait for the next
+            # a first count that could be either date's: wait for the next
+            last = a if a == b and not (x < 0.1 or x > 10) else np.nan
         elif not np.isnan(a):
-            c = min(a, b, key=lambda x: abs(np.log(x / last)))
-            last = c if 1 / 1.9 < c / last < 10 else last
+            c = min(a, b, key=lambda v: abs(np.log(v / last)))
+            rise = c / last
+            refuted = rise > 1.9 and x > rise ** 0.5     # earnings per share is nearer to the count before
+            last = c if 1 / 1.9 < rise < 9 and not refuted else last
         out.append(last)
     return out
 
 
+def clean(fig: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
+    """`fig` with `share_base`, with `equity` completed, and without the rupee figures of files in a wrong
+    unit: those whose profit is over five times off earnings per share times the known share count."""
+    f = fig.sort_values(["sid", "published_at", "period_end", "consolidated"], ignore_index=True)
+    f["share_base"] = _share_base(f, events)
+    then = [f["share_base"] * share_mult(events, f["sid"], f[c].to_numpy()) for c in ("period_end", "published_at")]
+    # a year-end file without a balance sheet: capital plus reserves; reserves alone where the capital is wrong
+    good = pd.concat([(f["shares"] / t).between(0.5, 2) for t in then], axis=1).any(axis=1)
+    f["equity"] = f["equity"].fillna(f["reserves"] + f["capital"].where(good, 0.0))
+    fits = [(f["profit"] / (f["eps"] * t)).abs().between(0.2, 5) for t in then]
+    told = (f["eps"].abs() >= 0.05) & f["share_base"].notna() & f["profit"].notna()        # a smaller one is mostly rounding
+    f["wrong_unit"] = told & ~(fits[0] | fits[1])
+    f.loc[f["wrong_unit"], ["sales", "gross", "profit", "equity"]] = np.nan
+    return f
+
+
 def build(fig: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     """One row per company and quarter (COLUMNS), in order of publication; `events` is the panel's."""
+    fig = clean(fig, events)
     con, alone = (_one_basis(fig[fig["consolidated"] == c]) if (fig["consolidated"] == c).any() else pd.DataFrame()
                   for c in (True, False))
     both = con.combine_first(alone) if len(con) else alone
-    names = COLUMNS[3:-1] + ["shares"]
+    names = COLUMNS[3:]
     both["published_at"] = pd.to_datetime(both[[f"{n}_at" for n in names]].max(axis=1))
     both.index.names = ["period_end", "sid"]
     out = both.dropna(subset=["published_at"]).reset_index()
@@ -183,5 +202,4 @@ def build(fig: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     out = out.sort_values(["sid", "published_at", "period_end"])
     newest = out.groupby("sid")["period_end"].transform(lambda s: s.cummax().shift())
     out = out[newest.isna() | (out["period_end"] > newest)]   # an old quarter that comes late is not news
-    out["share_base"] = _share_base(out, events)
     return out[COLUMNS].sort_values(["published_at", "sid", "period_end"], ignore_index=True)

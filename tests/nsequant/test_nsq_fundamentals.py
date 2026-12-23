@@ -36,26 +36,19 @@ COMPANY = dict(RevenueFromOperations=1000, CostOfMaterialsConsumed=500, Purchase
 def test_parse_reads_a_company_and_a_bank():
     got = xbrl.parse(xml(**COMPANY))
     assert (got["sales"], got["gross"], got["profit"], got["shares"]) == (1000, 450, 80, 100)
-    assert np.isnan(got["equity"])                                             # not the year-end: reserves may be last year's
-    assert xbrl.parse(xml(end="2019-03-31", **COMPANY))["equity"] == 2000
+    assert np.isnan(got["reserves"])                                           # not the year-end: reserves may be last year's
+    got = xbrl.parse(xml(end="2019-03-31", **COMPANY))
+    assert (got["reserves"], got["capital"], got["eps"]) == (1800, 200, 0.8)
     assert xbrl.parse(xml(**COMPANY, Equity__OneI=2500))["equity"] == 2500      # a balance sheet counts in any quarter
     bank = xbrl.parse(xml(InterestEarned=700, Income=900, ProfitLossForThePeriod=50))
     assert (bank["sales"], bank["profit"]) == (900, 50) and np.isnan(bank["gross"])
-
-
-def test_capital_in_the_wrong_unit_is_dropped():
-    wrong = {**COMPANY, "PaidUpValueOfEquityShareCapital": 200e5}
-    got = xbrl.parse(xml(end="2019-03-31", **wrong))
-    assert np.isnan(got["shares"]) and np.isnan(got["equity"]) and got["sales"] == 1000
-    loss = {**COMPANY, "ProfitOrLossAttributableToOwnersOfParent": -80}         # sign alone is no unit error
-    assert xbrl.parse(xml(**loss))["shares"] == 100
 
 
 def rows(sid="A", basis=True, quarters=QS, **cols):
     n = len(quarters)
     base = pd.DataFrame({"sid": sid, "period_end": quarters, "consolidated": basis,
                          "published_at": quarters + pd.Timedelta(days=40), "file": [f"{sid}{basis}{i}.xml" for i in range(n)], "url": "u",
-                         "sales": 100.0 * np.arange(1, n + 1), "gross": 10.0, "profit": 5.0, "equity": np.nan, "shares": 7.0})
+                         "sales": 100.0 * np.arange(1, n + 1), "gross": 10.0, "profit": 5.0, "equity": np.nan, "reserves": np.nan, "capital": 14.0, "shares": 7.0, "eps": np.nan})
     return base.assign(**cols)
 
 
@@ -97,9 +90,28 @@ def test_share_counts_around_splits_and_filing_errors():
     between = split(QS[2] + pd.Timedelta(days=10))                              # after QS[2] ends, before its results
     assert base([100.0, 100, 100, 200], between) == [100] * 4                   # filed as of the quarter's end
     assert base([100.0, 100, 200, 200], between) == [100] * 4                   # filed as of the filing date
-    first = base([200.0, 200, 200], split(QS[0] + pd.Timedelta(days=10)))       # nothing yet to tell the two dates apart
-    assert np.isnan(first[0]) and first[1:] == [100, 100]
+    assert base([200.0, 200, 200], split(QS[0] + pd.Timedelta(days=10))) == [100, 100]   # the first could be either date's: no row
     assert base([100.0, 1, 10, np.nan, 340], NO_EVENTS) == [100, 100, 100, 100, 340]   # wrong units, missing, a real issue
+
+
+def test_files_in_a_wrong_unit_are_left_out():
+    f = rows(profit=700.0, eps=1.0, shares=700.0, capital=1400.0, reserves=600.0)
+    hundredfold = ["sales", "gross", "profit", "reserves"]
+    f.loc[3, hundredfold] *= 100                                                # the whole file, not the share count
+    f.loc[5, ["capital", "shares"]] *= 1000                                     # only the capital
+    f.loc[6, ["sales", "profit", "eps"]] = [0.1, -90.0, -0.13]                  # a terrible quarter is not an error
+    got = xbrl.clean(f, NO_EVENTS)
+    assert got.index[got["wrong_unit"]].tolist() == [3] and got.loc[3, ["sales", "profit", "equity"]].isna().all()
+    assert got["share_base"].eq(700).all()
+    assert got["equity"].drop(3).tolist() == [2000, 2000, 2000, 2000, 600, 2000, 2000, 2000]
+    f = rows(profit=700.0, eps=1.0, shares=700.0)
+    f.loc[2, "shares"] *= 9.99                                                  # must not make the right counts after it look wrong
+    f.loc[6, "shares"] *= 5                                                     # a wrong face value; EPS says otherwise
+    f.loc[4, "profit"] = np.nan                                                 # nothing to compare: the sales stay
+    got = xbrl.clean(f, NO_EVENTS)
+    assert got["share_base"].eq(700).all() and not got["wrong_unit"].any()
+    first = rows(profit=700.0, eps=1.0, shares=[7e5] + [700.0] * 8)             # a first count far from what EPS implies
+    assert np.isnan(xbrl.clean(first, NO_EVENTS)["share_base"].iloc[0]) and xbrl.clean(first, NO_EVENTS)["share_base"].iloc[1] == 700
 
 
 def test_a_file_listed_under_two_periods_counts_for_its_own(tmp_path):

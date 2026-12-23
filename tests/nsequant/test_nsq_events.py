@@ -74,12 +74,12 @@ def test_an_announcement_weeks_before_the_structured_filing_dates_the_results(tm
     assert table["period_end"].eq("2018-03-31").all() and rep["no_period_or_time"] == 1
 
 
-def test_an_isin_replaced_before_the_panel_is_matched_by_issuer_code_only_if_unambiguous():
+def test_a_replaced_isin_or_a_bonds_is_matched_by_issuer_code_only_if_unambiguous():
     ids = {"INE280A01028": "TITAN", "INE111B01024": "OLD", "INE111B01032": "NEW", "INE333C08019": "BOND"}
-    old = ["INE280A01010", "INE111B01016", "INE333C01014", "INE280A08015", "-"]   # second: two securities; third, fourth: not both shares
+    old = ["INE280A01010", "INE111B01016", "INE333C01014", "INE280A08015", "-"]   # second: two shares; third: no share in the panel; fourth: a bond of TITAN's
     raw = pd.DataFrame({"isin": pd.array(old, dtype="string"), "period_end": pd.Timestamp("2015-12-31"), "published_at": pd.Timestamp("2016-02-10")})
     table, rep = filings.build(raw, ids)
-    assert table["sid"].tolist() == ["TITAN"] and (rep["by_issuer_code"], rep["no_isin_in_panel"]) == (1, 4)
+    assert table["sid"].tolist() == ["TITAN"] and (rep["by_issuer_code"], rep["no_isin_in_panel"]) == (2, 3)
 
 
 def test_the_table_as_of_a_date_is_the_full_table_cut_there():

@@ -33,7 +33,7 @@ real-data run as a command for the Mac, written in the PR description.
 | P0 Scaffold | Package, uv lock, CI on synthetic data, run manifest, cost schedule, calendar | **Done** (PR #125) | Met |
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. Survivorship-free M6 run 15 Dec 2026: **fails** its bar against the Momentum 50 TRI (t 0.79) |
-| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built in part** (PR #147): labels, 6 of 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Sector map and two events features built since (section 5), not yet in any run. **Open:** fundamentals | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
+| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built** (PR #147, later themes in section 5): labels, 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Sector map, events and fundamentals built since (section 5), not yet in any run | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (PR #148); prereg [agreed 15 Dec](research/nsq-p4-models-prereg.md). Run 21–22 Dec: **fails** gates 2 and 4. Stage 1 IC 0.030, but IC-IR 0.19, and it beats the null composite on 0 of 9 paths. Stage 2 dropped | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
 | P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
@@ -85,8 +85,8 @@ theme and lookback. `registry.rank_cs` ranks each date to [0, 1]; `registry.wins
 | Risk | σ20, σ60, idiosyncratic σ60, Dimson β252, downside β252, skew 60 | — |
 | Liquidity | log median value 60, Amihud, volume surge, delivery % and its change, trades per ₹ cr, Abdi–Ranaldo spread, lock count 20, non-EQ series flag | Turnover (needs shares outstanding) |
 | Context | Market return 21/126, market σ20, breadth above 200-day average, dispersion; India VIX and its change when the index file has it | FII/DII flows (file not ingested) |
-| Events | Announcement return over three sessions, sessions since results (with `--filings`) | SUE, promoter holding and pledge, bulk/block deals |
-| Fundamentals | — | Results figures with publication timestamps (XBRL) |
+| Events | Announcement return over three sessions, sessions since results (with `--filings`); `sue` (with `--fundamentals`, from 2020) | Promoter holding and pledge, bulk/block deals |
+| Fundamentals | `gross_prof`, `roe`, `sales_growth`, `earn_yield`, `book_price` (from 2018–2019) | Accruals, debt to equity: not in the XBRL files before 2021–2022 |
 
 The market is the Nifty 500 from `indices.parquet` on the Mac; without it (the synthetic tests) an
 equal-weight proxy is used and named in the inputs.
@@ -157,13 +157,34 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
      filings list is short there: June 2022 has 81% and September 2022 94%. The stocks missed keep
      their previous results' value until it goes stale (126 sessions).
    - Left out: bulk and block deals (NSE's historical endpoint returned 503 on 22 Dec), promoter
-     holding and pledge, SUE (needs the figures).
-3. **Fundamentals.** Results come as XBRL only from late 2018 (0 of 1,854 rows in Feb 2018, 1,629 of
-   1,688 in Nov 2018). Before that, only an HTML page per filing. So XBRL fundamentals cover about
-   half the 2015–2023 dev period, and year-on-year features start a year later still.
-   **To decide before building:** XBRL only (features empty before 2019), or also parse the HTML pages.
+     holding and pledge.
+3. **Fundamentals** (built 23 Dec 2026, XBRL files only, the owner's choice): `sales_growth`, `roe`,
+   `gross_prof` (over book equity), `earn_yield`, `book_price`, and `sue` in the events theme.
+   `scripts/fetch_xbrl.py` downloads the files the filings list names, `nsq fundamentals` turns them into
+   `<bronze>/fundamentals.parquet`, and `--fundamentals` on `features.ic`, `features.check` and
+   `validate.study` uses it. Checked on 17,792 files of 835 companies:
+   - **Coverage of eligible stocks (ETFs left out), % of stock-days:**
+
+     | Year | sales_growth | earn_yield | book_price | roe | gross_prof | sue |
+     |---|---|---|---|---|---|---|
+     | 2018 | 0 | 0 | 24 | 0 | 0 | 0 |
+     | 2019 | 36 | 50 | 58 | 38 | 37 | 0 |
+     | 2020 | 78 | 73 | 70 | 60 | 57 | 41 |
+     | 2021 | 93 | 92 | 75 | 73 | 68 | 72 |
+     | 2022 | 93 | 86 | 78 | 71 | 68 | 86 |
+     | 2023 | 87 | 81 | 95 | 80 | 77 | 81 |
+
+     Nothing before 2018, so these features are empty for the first half of the dev period. The models see
+     a missing value as the middle rank.
+   - `roe`, `gross_prof` and `book_price` need the year-end reserves, which many companies filed as zero before 2023.
+   - **About 1% of the files (141) contradict their own earnings per share**, many exactly 100 times too
+     small; their figures are left out. Wrong share counts are replaced by the count before. A few wrong
+     balance sheets remain (two companies, 10 and 19 days).
+   - Not in NSE's lists: most listed insurers, Abbott India, MCX and a few more (13 of 805 companies eligible
+     in 2019–2023). NSE no longer serves about 160 files, mostly smaller private banks'.
+   - Not built: accruals and debt to equity (cash flow only from Sep 2021, borrowings from Sep 2022).
 4. **The prereg**, written before any real-data run: the new features, signs, and the stronger null
-   composite (industry momentum, and gross profitability if fundamentals are built).
+   composite (industry momentum, and gross profitability).
 
 The dev period (2015-07 → 2023-12) has now been read by P3 and P4; a second attempt is a third
 read. The registry counts it (N grows by its trials), which is how the DSR pays for it.

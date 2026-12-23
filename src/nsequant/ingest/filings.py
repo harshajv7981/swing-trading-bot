@@ -15,7 +15,8 @@ publication:
   look only at earlier filings, so the table as of a date is the full table cut at that date.
 - NSE lists a filing under the ISIN the company had when it first filed, which a split before the
   panel's start has since replaced. An ISIN not in the panel is matched by its issuer code (the first
-  7 characters) when that issuer has exactly one ordinary share in the panel.
+  7 characters) when that issuer has exactly one ordinary share in the panel; so is a bond's ISIN,
+  under which a few companies file.
 - A filing with no ISIN of the panel, no period end or no time is left out and counted.
 """
 
@@ -64,7 +65,8 @@ def _sids(isin: pd.Series, sid_of: dict[str, str]) -> pd.Series:
     known = known[known.index.str.match(ORDINARY)]
     by_issuer = known.groupby(known.index.str[:7]).agg(["nunique", "first"])
     only = by_issuer.loc[by_issuer["nunique"] == 1, "first"]
-    return isin.map(sid_of).fillna(isin.where(isin.str.match(ORDINARY, na=False)).str[:7].map(only))
+    # some companies file under a bond's ISIN: the issuer code is the same
+    return isin.map(sid_of).fillna(isin.str[:7].map(only))
 
 
 def build(filings: pd.DataFrame, sid_of: dict[str, str]) -> tuple[pd.DataFrame, dict]:
