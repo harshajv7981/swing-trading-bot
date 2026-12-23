@@ -182,6 +182,7 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
      balance sheets remain (two companies, 10 and 19 days).
    - Not in NSE's lists: most listed insurers, Abbott India, MCX and a few more (13 of 805 companies eligible
      in 2019–2023). NSE no longer serves about 160 files, mostly smaller private banks'.
+   - As-of check on real data with the sector map, events and fundamentals: 100% (247 dates, 15.1 million values).
    - Not built: accruals and debt to equity (cash flow only from Sep 2021, borrowings from Sep 2022).
 4. **The prereg**, written before any real-data run: the new features, signs, and the stronger null
    composite (industry momentum, and gross profitability).
