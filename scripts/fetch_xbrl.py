@@ -15,9 +15,11 @@ downloads it runs only with --accept-nse-terms, and the files stay in the git-ig
 from __future__ import annotations
 
 import argparse
+import errno
 import gzip
 import hashlib
 import http.client
+import socket
 import sys
 import time
 import urllib.error
@@ -31,6 +33,27 @@ from nsequant import universe
 from nsequant.ingest import raw, xbrl
 from nsequant.store import asof, bronze, corp_actions
 from nsequant.store.master import sid_of
+
+
+def offline(e: Exception) -> bool:
+    """This computer has no network, as opposed to NSE refusing."""
+    why = getattr(e, "reason", e)
+    return isinstance(why, socket.gaierror) or getattr(why, "errno", None) in (errno.ENETUNREACH, errno.ENETDOWN, errno.EHOSTUNREACH)
+
+
+def fetch(opener, url: str, waits: int = 720):
+    """(opener, the file's bytes). Without a network it tries again every minute, for up to 12 hours."""
+    for k in range(waits + 1):
+        try:
+            opener = opener or session()
+            return opener, opener.open(url, timeout=60).read()
+        except OSError as e:
+            if not offline(e) or k == waits:
+                raise
+            if k == 0:
+                print("no network: waiting", file=sys.stderr, flush=True)
+            opener = None
+            time.sleep(60)
 
 
 def ever_eligible(bronze_dir: Path, ledger: Path, end: str, min_value: float) -> tuple[set[str], dict[str, str]]:
@@ -66,8 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     opener, refused = None, 0
     for k, (name, url) in enumerate(zip(todo["file"], todo["url"]), 1):
         try:
-            opener = opener or session()
-            blob = opener.open(url, timeout=60).read()
+            opener, blob = fetch(opener, url)
             if b"xbrl" not in blob[:2000].lower():
                 raise ValueError(f"not XBRL: {blob[:80]!r}")
         except urllib.error.HTTPError as e:

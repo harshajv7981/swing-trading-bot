@@ -176,10 +176,11 @@ def test_nsq_fundamentals_writes_the_table(tmp_path, tables, panel, capsys):
     assert str(got["published_at"].iloc[0]) == "2018-08-10 12:01:00"
 
 
-def test_the_download_survives_a_reply_cut_short_and_a_missing_file(tmp_path, monkeypatch):
+def test_the_download_survives_a_reply_cut_short_a_lost_network_and_a_missing_file(tmp_path, monkeypatch):
     import http.client
     import importlib.util
     import io
+    import socket
     import urllib.error
     from pathlib import Path
 
@@ -199,6 +200,8 @@ def test_the_download_survives_a_reply_cut_short_and_a_missing_file(tmp_path, mo
             asked.append(url)
             if len(asked) == 1:
                 raise http.client.IncompleteRead(b"<x")
+            if 2 <= len(asked) <= 9:                                            # longer than three tries: still no refusal
+                raise urllib.error.URLError(socket.gaierror(8, "nodename nor servname provided"))
             if url.endswith("2.xml") and len(asked) > 1:
                 raise urllib.error.HTTPError(url, 404, "gone", {}, None)
             return io.BytesIO(xml(**COMPANY))
