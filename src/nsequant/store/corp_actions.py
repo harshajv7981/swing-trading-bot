@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 LEDGER = ["isin", "ex_date", "type", "ratio_num", "ratio_den", "cash", "new_isin"]
@@ -74,3 +75,20 @@ def factors(ledger: pd.DataFrame, panel_raw: pd.DataFrame, sid: dict[str, str]) 
                                              types=("type", lambda x: "+".join(sorted(x))))
     ev["f_tr"] = ev["f"] - ev["div"] / ev["p"]
     return ev.reset_index()[cols]
+
+
+def share_mult(events: pd.DataFrame, sids, when) -> np.ndarray:
+    """Shares held on each (sid, date) per share held before the ledger began: the splits,
+    consolidations and bonuses with an ex-date up to that date."""
+    # shortcut: new shares of a rights issue count from the next results on, not from the ex-date
+    known = {"split", "consolidation", "bonus", "dividend"}
+    ev = events[np.array([set(t.split("+")) <= known for t in events["types"]], dtype=bool)]
+    ev = ev[ev["f"] != 1].sort_values(["sid", "ex_date"])
+    out = np.ones(len(when))
+    where = pd.Series(np.arange(len(when))).groupby(np.asarray(sids)).indices
+    for sid, e in ev.groupby("sid"):
+        if sid in where:
+            i = where[sid]
+            total = np.concatenate([[1.0], (1 / e["f"].to_numpy(dtype=float)).cumprod()])
+            out[i] = total[e["ex_date"].searchsorted(when[i], side="right")]
+    return out

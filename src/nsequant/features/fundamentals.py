@@ -28,7 +28,7 @@ def _latest(inp, col: str) -> pd.DataFrame:
 
 
 def _mcap(inp) -> pd.DataFrame:
-    return (inp.raw_close * _latest(inp, "shares_then") * inp.share_mult).where(lambda m: m > 0)
+    return (inp.raw_close * _latest(inp, "share_base") * inp.share_mult).where(lambda m: m > 0)
 
 
 @feature("gross_prof", "fundamentals", lookback=KEEP + 1, needs=("fund",))

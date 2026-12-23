@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "fundamentals":
         panel = asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger))
         files = xbrl.figures(a.xbrl, xbrl.listed(a.results, sid_of(panel.master)))
-        table = xbrl.build(files)
+        table = xbrl.build(files, panel.events)
         path = Path(a.bronze) / "fundamentals.parquet"
         table.to_parquet(path, index=False)
         print(json.dumps({"files": len(files), "rows": len(table), "companies": int(table["sid"].nunique()),

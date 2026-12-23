@@ -4,7 +4,7 @@
 scripts/fetch_xbrl.py downloads, `figures` parses them and `build` turns them into one row per company
 and quarter, `<bronze>/fundamentals.parquet`:
 
-    sid, period_end, published_at, sales_growth, roe, gross_prof, sue, profit_ttm, equity, shares
+    sid, period_end, published_at, sales_growth, roe, gross_prof, sue, profit_ttm, equity, share_base
 
 - `published_at` is when NSE put out the last file a row uses: the XBRL file's own time, up to weeks
   after the results announcement in 2018, because the figures cannot be had from this source sooner.
@@ -16,6 +16,8 @@ and quarter, `<bronze>/fundamentals.parquet`:
   (from September 2022 also at the half-year). It is carried for up to three quarters.
 - `gross_prof` is trailing gross profit over book equity, not over total assets: total assets are in the
   files only from September 2022. It is empty for banks, which report no cost of goods.
+- `share_base` is the share count taken back to before the ledger's first split or bonus, so that
+  `store.corp_actions.share_mult` brings it to any later date.
 - Not built for the same reason: accruals (cash flow only from September 2021) and debt to equity.
 """
 
@@ -29,10 +31,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..store.corp_actions import share_mult
 from . import filings
 
 CHAIN = 5   # quarters a year-on-year figure needs: this one, the same one a year ago and those between
-COLUMNS = ["sid", "period_end", "published_at", "sales_growth", "roe", "gross_prof", "sue", "profit_ttm", "equity", "shares"]
+COLUMNS = ["sid", "period_end", "published_at", "sales_growth", "roe", "gross_prof", "sue", "profit_ttm", "equity", "share_base"]
 QUARTER, YEAR_TO_DATE, BALANCE = "OneD", "FourD", "OneI"   # the files' context ids
 
 
@@ -51,6 +54,8 @@ def listed(folder: str | Path, sid_of: dict[str, str]) -> pd.DataFrame:
         "consolidated": f["consolidated"].eq("Consolidated").astype(bool),
         "published_at": pd.concat([filings._time(f[c]) for c in ("broadCastDate", "exchdisstime")], axis=1).max(axis=1),
         "file": f["xbrl"].str.split("/").str[-1], "url": f["xbrl"]}).dropna()
+    # a 2018 file is listed under its own quarter and again under the year before, whose figures it lacks
+    out = out[out["period_end"] == out.groupby("file")["period_end"].transform("max")]
     out = out[out["period_end"].dt.is_quarter_end & (out["published_at"] >= out["period_end"])]
     return out.sort_values(["published_at", "file"]).drop_duplicates(["sid", "period_end", "consolidated"]).reset_index(drop=True)
 
@@ -143,12 +148,34 @@ def _one_basis(fig: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(cols)
 
 
-def build(fig: pd.DataFrame) -> pd.DataFrame:
-    """One row per company and quarter (COLUMNS), in order of publication."""
+def _share_base(t: pd.DataFrame, events: pd.DataFrame) -> list[float]:
+    """Share counts before any split of the ledger, for `t` in order of publication within each sid.
+
+    A count is the quarter-end's, or already the filing date's when a split fell in between: the one
+    nearer to the count before is taken. Companies hardly ever cancel half their shares, while filings
+    with a wrong unit or face value do occur, so a count that falls that far (or grows tenfold) is
+    taken for an error and the one before stays, as it does when a count is missing."""
+    at_end = t["shares"] / share_mult(events, t["sid"], t["period_end"].to_numpy())
+    at_filing = t["shares"] / share_mult(events, t["sid"], t["published_at"].to_numpy())
+    out, last, sid = [], np.nan, None
+    for s, a, b in zip(t["sid"], at_end, at_filing):
+        if s != sid:
+            last, sid = np.nan, s
+        if np.isnan(last):
+            last = a if a == b else np.nan   # a first count that could be either date's: wait for the next
+        elif not np.isnan(a):
+            c = min(a, b, key=lambda x: abs(np.log(x / last)))
+            last = c if 1 / 1.9 < c / last < 10 else last
+        out.append(last)
+    return out
+
+
+def build(fig: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
+    """One row per company and quarter (COLUMNS), in order of publication; `events` is the panel's."""
     con, alone = (_one_basis(fig[fig["consolidated"] == c]) if (fig["consolidated"] == c).any() else pd.DataFrame()
                   for c in (True, False))
     both = con.combine_first(alone) if len(con) else alone
-    names = COLUMNS[3:]
+    names = COLUMNS[3:-1] + ["shares"]
     both["published_at"] = pd.to_datetime(both[[f"{n}_at" for n in names]].max(axis=1))
     both.index.names = ["period_end", "sid"]
     out = both.dropna(subset=["published_at"]).reset_index()
@@ -156,4 +183,5 @@ def build(fig: pd.DataFrame) -> pd.DataFrame:
     out = out.sort_values(["sid", "published_at", "period_end"])
     newest = out.groupby("sid")["period_end"].transform(lambda s: s.cummax().shift())
     out = out[newest.isna() | (out["period_end"] > newest)]   # an old quarter that comes late is not news
+    out["share_base"] = _share_base(out, events)
     return out[COLUMNS].sort_values(["published_at", "sid", "period_end"], ignore_index=True)

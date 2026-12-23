@@ -37,6 +37,7 @@ import pandas as pd
 
 from .. import sectors as sectors_mod
 from ..ingest import filings as filings_mod
+from ..store.corp_actions import share_mult
 
 PRICE_FIELDS = ["close", "open", "high", "low", "vwap", "prev_close"]
 
@@ -59,7 +60,7 @@ class Inputs:
     vix: pd.Series | None = None
     sector: pd.DataFrame | None = None
     results: pd.DataFrame | None = None   # results filings: sid, pos (the row of day 0 in `dates`)
-    fund: pd.DataFrame | None = None      # results figures: sid, pos, the table's columns, shares_then
+    fund: pd.DataFrame | None = None      # results figures: sid, pos and the table's columns
     raw_close: pd.DataFrame | None = None
     share_mult: pd.DataFrame | None = None
     rows: pd.DataFrame = field(default=None, repr=False)   # the long adjusted rows, for universe.locks
@@ -110,22 +111,6 @@ def _since_first_close(table: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataF
     return table[keep].assign(pos=pos[keep]).reset_index(drop=True)
 
 
-def _share_mult(events: pd.DataFrame, sids, when) -> np.ndarray:
-    """Shares held today per share held before the ledger began, for each (sid, date): splits,
-    consolidations and bonuses with an ex-date up to that date."""
-    # shortcut: new shares of a rights issue count from the next results on, not from the ex-date
-    ev = events[[set(t.split("+")) <= {"split", "consolidation", "bonus", "dividend"} for t in events["types"]]]
-    ev = ev[ev["f"] != 1].sort_values(["sid", "ex_date"])
-    out = np.ones(len(when))
-    where = pd.Series(np.arange(len(when))).groupby(np.asarray(sids)).indices
-    for sid, e in ev.groupby("sid"):
-        if sid in where:
-            i = where[sid]
-            total = np.concatenate([[1.0], (1 / e["f"].to_numpy()).cumprod()])
-            out[i] = total[e["ex_date"].searchsorted(when[i], side="right")]
-    return out
-
-
 def build(panel, start=None, end=None, asof=None, *, market: pd.Series | None = None,
           vix: pd.Series | None = None, sector_map: pd.DataFrame | None = None,
           filings: pd.DataFrame | None = None, fundamentals: pd.DataFrame | None = None) -> Inputs:
@@ -148,10 +133,9 @@ def build(panel, start=None, end=None, asof=None, *, market: pd.Series | None = 
     fund = raw_close = mult = None
     if fundamentals is not None:
         fund = _since_first_close(fundamentals, dates)
-        fund["shares_then"] = fund["shares"] / _share_mult(panel.events, fund["sid"], fund["period_end"].to_numpy())
         raw = panel.get(start=start, end=end, asof=asof, adjust="none")
         raw_close = raw.pivot(index="date", columns="sid", values="close").reindex(index=dates, columns=sids).astype(float)
-        mult = pd.DataFrame(_share_mult(panel.events, np.tile(sids, len(dates)), np.repeat(dates.to_numpy(), len(sids)))
+        mult = pd.DataFrame(share_mult(panel.events, np.tile(sids, len(dates)), np.repeat(dates.to_numpy(), len(sids)))
                             .reshape(len(dates), len(sids)), index=dates, columns=sids)
 
     trades = wide("trades").astype(float) if "trades" in rows.columns and rows["trades"].notna().any() else None

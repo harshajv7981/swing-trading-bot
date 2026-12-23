@@ -16,6 +16,7 @@ from nsequant.store import asof
 
 NAMES = ["gross_prof", "roe", "sales_growth", "earn_yield", "book_price", "sue"]
 QS = pd.date_range("2018-03-31", periods=9, freq="QE")
+NO_EVENTS = pd.DataFrame(columns=["sid", "ex_date", "f", "types"])
 
 
 def xml(end="2018-06-30", year_end="2019-03-31", **figures):
@@ -70,7 +71,7 @@ def test_wanted_takes_standalone_files_only_where_they_are_needed():
 
 def test_build_by_hand():
     equity = [np.nan] * 4 + [50.0] + [np.nan] * 4                               # one balance sheet, at QS[4]
-    t = xbrl.build(rows(equity=equity, profit=np.arange(1.0, 10))).set_index("period_end")
+    t = xbrl.build(rows(equity=equity, profit=np.arange(1.0, 10)), NO_EVENTS).set_index("period_end")
     assert t["sales_growth"].isna().tolist() == [True] * 4 + [False] * 5
     assert t["sales_growth"].iloc[4] == pytest.approx(500 / 100 - 1)
     assert t["profit_ttm"].iloc[3] == 1 + 2 + 3 + 4 and t["profit_ttm"].iloc[:3].isna().all()
@@ -83,11 +84,28 @@ def test_the_two_bases_are_not_mixed_and_a_late_file_dates_the_row():
     con = rows(quarters=QS[4:], sales=1e6)
     alone = rows(basis=False)
     alone.loc[2, "published_at"] = QS[4] + pd.Timedelta(days=60)                # QS[2]'s file comes after QS[4]'s
-    t = xbrl.build(pd.concat([con, alone], ignore_index=True)).set_index("period_end")
+    t = xbrl.build(pd.concat([con, alone], ignore_index=True), NO_EVENTS).set_index("period_end")
     assert t.loc[QS[4], "sales_growth"] == pytest.approx(500 / 100 - 1)        # standalone over standalone
     assert t.loc[QS[8], "sales_growth"] == 0                                    # consolidated over consolidated
     assert t.loc[QS[4], "published_at"] == QS[4] + pd.Timedelta(days=60)
     assert t.index.is_monotonic_increasing                                      # known at the same moment: the newer quarter is last
+
+
+def test_share_counts_around_splits_and_filing_errors():
+    split = lambda day: pd.DataFrame([{"sid": "A", "ex_date": day, "f": 0.5, "types": "split"}])
+    base = lambda shares, ev: xbrl.build(rows(shares=shares, quarters=QS[:len(shares)]), ev)["share_base"].tolist()
+    between = split(QS[2] + pd.Timedelta(days=10))                              # after QS[2] ends, before its results
+    assert base([100.0, 100, 100, 200], between) == [100] * 4                   # filed as of the quarter's end
+    assert base([100.0, 100, 200, 200], between) == [100] * 4                   # filed as of the filing date
+    first = base([200.0, 200, 200], split(QS[0] + pd.Timedelta(days=10)))       # nothing yet to tell the two dates apart
+    assert np.isnan(first[0]) and first[1:] == [100, 100]
+    assert base([100.0, 1, 10, np.nan, 340], NO_EVENTS) == [100, 100, 100, 100, 340]   # wrong units, missing, a real issue
+
+
+def test_a_file_listed_under_two_periods_counts_for_its_own(tmp_path):
+    row = {"isin": "INE001A01011", "consolidated": "Consolidated", "broadCastDate": "18-Jun-2018 18:00:00", "exchdisstime": "-", "xbrl": "https://x/a.xml"}
+    (tmp_path / "Quarterly_201806.json").write_text(json.dumps([{**row, "toDate": d} for d in ("31-Mar-2017", "31-Mar-2018")]))
+    assert xbrl.listed(tmp_path, {"INE001A01011": "A"})["period_end"].astype(str).tolist() == ["2018-03-31"]
 
 
 @pytest.fixture(scope="module")
@@ -116,9 +134,9 @@ def test_market_value_is_continuous_over_a_split(panel, tables):
     d = pd.DatetimeIndex(sorted(tables["bhav"]["date"].unique()))
     sid = panel.master.loc[panel.master["isin"] == synth.isin(1), "sid"].iloc[0]                # splits on day 100
     f = panel.events.query("sid == @sid and types == 'split'")["f"].iloc[0]
-    row = dict.fromkeys(xbrl.COLUMNS[3:], 1.0) | {"sid": sid, "shares": 1000.0, "profit_ttm": 500.0, "equity": 2000.0}
+    row = dict.fromkeys(xbrl.COLUMNS[3:], 1.0) | {"sid": sid, "share_base": 1000.0, "profit_ttm": 500.0, "equity": 2000.0}
     before = pd.DataFrame([{**row, "period_end": d[60], "published_at": d[80] + pd.Timedelta(hours=10)}])
-    after = before.assign(period_end=d[101], published_at=d[105] + pd.Timedelta(hours=10), shares=1000.0 / f)
+    after = before.assign(period_end=d[101], published_at=d[105] + pd.Timedelta(hours=10))
     inp = inputs.build(panel, fundamentals=pd.concat([before, after], ignore_index=True))
     got = registry.compute(inp, ["earn_yield", "book_price"])
     raw = inp.raw_close[sid]
@@ -154,7 +172,7 @@ def test_nsq_fundamentals_writes_the_table(tmp_path, tables, panel, capsys):
                      "--ledger", str(tmp_path / "ca.csv")]) == 0
     assert json.loads(capsys.readouterr().out)["files"] == 1
     got = pd.read_parquet(tmp_path / "bronze" / "fundamentals.parquet")
-    assert list(got.columns) == xbrl.COLUMNS and got["shares"].tolist() == [100]
+    assert list(got.columns) == xbrl.COLUMNS and got["share_base"].tolist() == [100]
     assert str(got["published_at"].iloc[0]) == "2018-08-10 12:01:00"
 
 
