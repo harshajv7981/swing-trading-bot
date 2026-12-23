@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PRIOR_TRIALS = 98        # trials-ledger.md after the P3 IC prereg (14 Dec 2026): 94 + 4
+PRIOR_TRIALS = 104       # trials-ledger.md: 94, + 4 (P3 IC table, 14 Dec 2026), + 6 (its second run, nsq-p4-second-prereg.md)
 COLUMNS = ["trial_id", "recorded_at", "phase", "name", "config", "code", "data", "sharpe", "periods", "metrics"]
 
 
