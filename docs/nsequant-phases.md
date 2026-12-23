@@ -33,9 +33,9 @@ real-data run as a command for the Mac, written in the PR description.
 | P0 Scaffold | Package, uv lock, CI on synthetic data, run manifest, cost schedule, calendar | **Done** (PR #125) | Met |
 | P1 Data layer | Real 2014–2026 history, nightly fetch, security master, CA ledger, reconciliation gate, `asof` panel, index closes and TRI, raw-file manifest | **Done** (PRs #126, #128–#142) | Met on 3,199 sessions; the gate runs nightly |
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. Survivorship-free M6 run 15 Dec 2026: **fails** its bar against the Momentum 50 TRI (t 0.79) |
-| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built** (PR #147, later themes in section 5): labels, 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Sector map, events and fundamentals built since (section 5), not yet in any run | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
-| P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (PR #148); prereg [agreed 15 Dec](research/nsq-p4-models-prereg.md). Run 21–22 Dec: **fails** gates 2 and 4. Stage 1 IC 0.030, but IC-IR 0.19, and it beats the null composite on 0 of 9 paths. Stage 2 dropped | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
-| P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started | See blueprint §5 |
+| P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built** (PR #147, later themes in section 5): labels, 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Rerun 23 Dec with the sector map, events and fundamentals (section 5): **passes**, 3 of 6 (momentum, reversal, events) | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
+| P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (PR #148); prereg [agreed 15 Dec](research/nsq-p4-models-prereg.md). Run 21–22 Dec: **fails** gates 2 and 4. Stage 1 IC 0.030, but IC-IR 0.19, and it beats the null composite on 0 of 9 paths. Stage 2 dropped. [Second attempt](research/nsq-p4-second-prereg.md) 23 Dec, Stage 1 only: **passes** all its gates (IC 0.045, IC-IR 0.35, beats both nulls on 8 of 9 paths), by a small margin (section 5) | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
+| P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | Not started; open since the second P4 attempt passed | See blueprint §5 |
 | P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Not started | See blueprint §5 |
 
 ## Next steps, in order
@@ -184,19 +184,21 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
      in 2019–2023). NSE no longer serves about 160 files, mostly smaller private banks'.
    - As-of check on real data with the sector map, events and fundamentals: 100% (247 dates, 15.1 million values).
    - Not built: accruals and debt to equity (cash flow only from Sep 2021, borrowings from Sep 2022).
-4. **The prereg**, [agreed 23 Dec 2026](research/nsq-p4-second-prereg.md), not yet run:
+4. **The prereg**, [agreed 23 Dec 2026](research/nsq-p4-second-prereg.md):
    sector-neutral labels, funds left out (`universe.eligible`), Stage 1 only, and it must beat two null
    composites. Industry momentum is one value per sector, so it adds only noise against a
    sector-neutral label; the four-feature null alone could have been an easier bar.
+5. **The runs** (23 Dec 2026): the IC table shows no leak and 3 of 6 themes pass; the P4 study passes all
+   four gates. The lead over the price-only null is within noise (0.002 of IC, t 0.5), and from 2019 on
+   Stage 1 trails it. Fundamentals show no signal of their own. Full tables in the prereg.
 
-The dev period (2015-07 → 2023-12) has now been read by P3 and P4; a second attempt is a third
-read. The registry counts it (N grows by its trials), which is how the DSR pays for it.
+The dev period (2015-07 → 2023-12) has now been read three times: P3, P4 and the second attempt.
+The registry counts them (N = 107), which is how the DSR pays for it.
 
 ### 6. P5 onward
 
-On hold: P4 failed, so blueprint §5's fail branch applies, and the trade sheet gives the benchmark
-allocation. A new Stage 1 config (for example with the sector map, events and fundamentals) needs a new
-prereg before P5 builds on it. Otherwise, follow blueprint §5. Every model configuration is a registry trial. The lockbox (2024-01 → 2026-11)
+Open: P5 builds on the Stage 1 of the second P4 attempt, at its settings and without Stage 2. Until P5 and
+P6 pass, the trade sheet gives the benchmark allocation. Follow blueprint §5. Every model configuration is a registry trial. The lockbox (2024-01 → 2026-11)
 is touched once.
 
 ## Open items outside the code

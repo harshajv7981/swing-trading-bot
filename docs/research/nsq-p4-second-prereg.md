@@ -1,6 +1,7 @@
 # nsequant P4, second attempt: Stage 1 with sector, events and fundamentals data
 
-**Status: agreed 2026-12-23, not yet run.** Harsha settled the seven choices at the end the same day
+**Status: agreed and run 2026-12-23. Pass, by a small margin over the price-only null; see [Results](#results).**
+Harsha settled the seven choices at the end the same day
 ("Agree to all seven"). Everything above Results was written before the run. The first attempt
 ([nsq-p4-models-prereg.md](nsq-p4-models-prereg.md)) failed: IC-IR 0.19 against a bar of 0.25, and 0
 of 9 paths beat the null composite. Its rule: "Any new config, such as one with the missing sector,
@@ -139,4 +140,73 @@ does not correct for that; the deflated Sharpe ratio in P5 and P6 does, through 
 
 ## Results
 
-Not run yet.
+Run on Harsha's Mac on 23 Dec 2026, both on commit `ea6a81f` (clean), `feature_version`
+`126b835a643aff03`, 439 weekly dates. No code, feature, sign, setting or bar changed between the two.
+
+### Run A: the IC table
+
+run_id `99fc9528f9ade7b3` (`runs/p3_ic_second/`). **No leak flag:** the largest |IC| is 0.039
+(mom_12_1), against a limit of 0.15. **The P3 gate passes, 3 of 6 themes.**
+
+| Theme (signed composite) | Mean IC | Newey–West t | Weeks with IC > 0 | t > 2 |
+|---|---|---|---|---|
+| Reversal | 0.032 | 4.64 | 63% | Pass |
+| Events | 0.025 | 3.70 | 62% | Pass |
+| Momentum | 0.036 | 3.50 | 63% | Pass |
+| Liquidity | 0.009 | 1.48 | 56% | Fail |
+| Risk | 0.022 | 1.38 | 48% | Fail |
+| Fundamentals (287 dates) | −0.007 | −0.74 | 49% | Fail |
+
+Single features, for information: resmom_12_1 0.032 (t 5.3) and ear_3 0.028 (t 4.5) have the largest t
+of the momentum and events themes. sue is 0.006 (t 0.6), ind_mom_126 0.002 (t 0.6), as expected against
+a sector-neutral label. No fundamentals feature has |t| above 1.3. `not_eq` has no IC.
+
+### Run B: the P4 study
+
+run_id `9b5c5aa6d9783e17` (`runs/p4_second/`), 126,171 rows, registry trial `71f70349e3e6d0f7`, N = 107.
+
+**Verdict: pass, on all four gates. The margin over the price-only null is small, and it all comes from
+before 2019.**
+
+| Gate | Result | Bar | |
+|---|---|---|---|
+| 1. Permuted-label IC, 5 shuffles | −0.0008, t −0.73 | within ±2 s.e. | Pass |
+| 2. Median path mean IC; median path IC-IR | 0.0455; 0.348 | ≥ 0.03; ≥ 0.25 | Pass |
+| 3. Paths with mean IC > 0 | 9 of 9 | ≥ 8 | Pass |
+| 4. Paths beating both null composites | 8 of 9 | ≥ 7 | Pass |
+
+- Path mean IC ranges from 0.036 to 0.047. The nulls: 0.031 (all four blueprint features) and 0.042
+  (resmom_12_1 and high_52w alone). The second was the harder one, as expected.
+- The path ICs were recomputed from the saved scores by a separate script and match.
+
+**Reported, never judged.** Mean IC, the model as the average of the 9 paths:
+
+| | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 |
+|---|---|---|---|---|---|---|---|---|---|
+| Stage 1 | 0.046 | 0.025 | 0.030 | 0.116 | 0.095 | 0.022 | 0.027 | 0.033 | −0.002 |
+| Null, four features | 0.023 | 0.017 | 0.015 | 0.088 | 0.099 | −0.009 | 0.026 | 0.007 | 0.010 |
+| Null, price only | 0.033 | 0.018 | 0.025 | 0.103 | 0.106 | 0.001 | 0.032 | 0.029 | 0.022 |
+
+| | 2015–2018 | 2019–2023 |
+|---|---|---|
+| Stage 1 | 0.055 | 0.036 |
+| Null, four features | 0.037 | 0.027 |
+| Null, price only | 0.046 | 0.038 |
+| Paths above both nulls | 8 of 9 | **2 of 9** |
+
+- Median path net Sharpe is 0.61 (0.42 to 0.76) on the placeholder portfolio, with ₹48–58 lakh of costs
+  per path on ₹1 crore of paper capital. The first attempt had 0.245.
+
+**Read this before leaning on the pass:**
+
+- **The lead over the price-only null is within noise.** The average path is ahead by 0.002 of IC,
+  Newey–West t 0.5 (no single path is above 1.0). Against the four-feature null it is 0.013, t 2.4.
+  This comparison was not pre-registered; it was made after the result and changes no gate. The 9 paths
+  share their data, so 8 of 9 is not eight separate confirmations.
+- **From 2019 on, Stage 1 trails the price-only null**, and in 2023 its IC is about zero. The company
+  figures exist only in that half, so this run gives no sign that they help.
+- **What caused the gain over the first attempt is not known.** The label, the features and the universe
+  changed together. The nulls changed too, so the ICs of the two attempts are not like for like.
+
+**What this means, under the rules above:** P5 may build on this Stage 1, without Stage 2, at these
+settings. Nothing is tuned on this result. The lockbox stays closed until P6.
