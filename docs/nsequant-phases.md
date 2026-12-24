@@ -155,7 +155,7 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
    - **Collected every month since 2026-12-24**: `scripts/monthly_filings.sh`, called by `mac_nightly.sh`, takes the
      two current lists, the XBRL files of the last three months and today's sector lists. The XBRL files
      published from January 2024 to August 2026 (about 12,300) are not downloaded, so year-on-year figures
-     are empty after 2023 until they are. Corporate actions and total-return indices are still by hand.
+     are empty after 2023 until they are. Total-return indices are still by hand.
    - NSE lists filings under a company's old ISIN; one replaced by a split before 2014 is matched by
      issuer code. Without that, about 15% of the eligible stocks had no results.
    - Coverage of eligible stocks (ETFs left out), quarters Dec 2014 to Sep 2023, 75 days after the
@@ -213,8 +213,8 @@ configuration is still a registry trial.
 ## Open items outside the code
 
 - NSE's research-data approval: read the terms before publishing or sharing anything built on this data.
-- Corporate-action exports in `data/raw/corp_actions` are downloaded by hand. After a new one, run
-  `nsq manifest data/raw/corp_actions` and `nsq ledger …` (see `scripts/mac_nightly.sh`).
+- Corporate actions up to 22 Dec 2026 are hand exports. From 23 Dec `scripts/fetch_corp_actions.py` fetches
+  them every night (`scripts/mac_nightly.sh`), one file per month, again until 30 days after the month ends.
 - A new "Scheme of Arrangement" row in an export still needs a hand check against its ex-date open
   (blueprint §3.1).
 
