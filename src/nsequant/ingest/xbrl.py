@@ -25,7 +25,6 @@ and quarter, `<bronze>/fundamentals.parquet`:
 from __future__ import annotations
 
 import gzip
-import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -43,11 +42,7 @@ QUARTER, YEAR_TO_DATE, BALANCE = "OneD", "FourD", "OneI"   # the files' context 
 def listed(folder: str | Path, sid_of: dict[str, str]) -> pd.DataFrame:
     """One row per company, quarter and basis with an XBRL file, its first filing: sid, period_end,
     consolidated, published_at, file, url."""
-    recs = []
-    for p in sorted(Path(folder).glob("Quarterly_*.json")):
-        d = json.loads(p.read_text())
-        recs += d["data"] if isinstance(d, dict) else d
-    f = pd.DataFrame.from_records(recs, columns=["isin", "toDate", "consolidated", "broadCastDate", "exchdisstime", "xbrl"]).astype("string")
+    f = filings.records(folder, ["isin", "toDate", "consolidated", "broadCastDate", "exchdisstime", "xbrl"])
     f = f[f["xbrl"].str.lower().str.endswith(".xml", na=False)]
     out = pd.DataFrame({
         "sid": filings._sids(f["isin"].str.strip(), sid_of),

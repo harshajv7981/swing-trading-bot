@@ -51,3 +51,5 @@ elif [ $rc -ne 0 ]; then
 fi
 $V/swingbot-real check
 $V/python -m swingbot.reminders
+# Last month's company results, their figures and today's sector lists, once a month; last, because it can take an hour.
+sh scripts/monthly_filings.sh

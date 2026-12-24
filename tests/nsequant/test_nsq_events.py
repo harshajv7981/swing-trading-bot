@@ -2,7 +2,10 @@
 
 Synthetic prices (nsequant.synth) and made-up filings; no NSE data."""
 
+import io
 import json
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -10,9 +13,12 @@ import pytest
 
 from nsequant import cli, synth
 from nsequant.features import check, events, inputs, registry
-from nsequant.ingest import filings
+from nsequant.ingest import filings, xbrl
 from nsequant.store import asof
 from nsequant.store.master import sid_of
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import fetch_results
 
 NAMES = ["ear_3", "results_age"]
 
@@ -72,6 +78,44 @@ def test_an_announcement_weeks_before_the_structured_filing_dates_the_results(tm
     table, rep = filings.build(filings.read(tmp_path), {A: "A", B: "B"})
     assert table["published_at"].astype(str).tolist() == ["2018-04-19 17:54:01", "2018-04-20 12:00:00"]
     assert table["period_end"].eq("2018-03-31").all() and rep["no_period_or_time"] == 1
+
+
+def integrated(symbol, quarter, at, **kw):
+    return {"symbol": symbol, "qe_Date": quarter, "broadcast_Date": at, "creation_Date": at, "type": "Integrated Filing- Financials",
+            "type_Sub": "Original", "consolidated": "Consolidated", "xbrl": f"https://x/{symbol}.xml", **kw}
+
+
+def test_the_lists_nse_uses_since_2025(tmp_path):
+    A, B = "INE000A01011", "INE000B01019"
+    said = lambda isin, symbol, at, text: {"sm_isin": isin, "symbol": symbol, "an_dt": at, "exchdisstime": at, "desc": "Outcome of Board Meeting", "attchmntText": text}
+    (tmp_path / "BoardMeeting_202611.json").write_text(json.dumps([
+        said(A, "AAA", "10-Nov-2026 16:00:00", "AAA has submitted to the Exchange, the financial results for the period ended September 30, 2026."),
+        said(B, "BBB", "09-Nov-2026 16:00:00", "BBB: the board approved a fund raise for the period ended September 30, 2026.")]))   # not results
+    (tmp_path / "Integrated_202611.json").write_text(json.dumps({"totalCount": 4, "data": [
+        integrated("AAA", "30-SEP-2026", "12-Nov-2026 23:50:15"), integrated("BBB", "30-SEP-2026", "13-Nov-2026 10:00:00"),
+        integrated("BBB", "30-SEP-2026", "08-Nov-2026 10:00:00", type="Integrated Filing- Governance", consolidated=None),
+        integrated("NEW", "30-SEP-2026", "13-Nov-2026 10:00:00")]}))      # a symbol no other list ties to an ISIN
+    table, rep = filings.build(filings.read(tmp_path), {A: "A", B: "B"})
+    assert dict(zip(table["sid"], table["published_at"].astype(str))) == {"A": "2026-11-10 16:00:00", "B": "2026-11-13 10:00:00"}
+    assert table["period_end"].eq("2026-09-30").all() and rep["no_isin_in_panel"] == 1
+    files = xbrl.listed(tmp_path, {A: "A", B: "B"})
+    assert files["sid"].tolist() == ["A", "B"] and files["consolidated"].all() and files["file"].tolist() == ["AAA.xml", "BBB.xml"]
+
+
+def test_a_cut_reply_or_a_list_that_ran_dry_is_not_taken_for_a_month(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="only 1 of 2"):
+        fetch_results.rows(b'{"totalCount": 2, "data": [{}]}')
+    assert len(fetch_results.rows(b"[{}, {}]")) == 2
+
+    class Opener:
+        def open(self, url, timeout):
+            return io.BytesIO(b'{"totalCount": 1, "data": [{}]}')
+
+    monkeypatch.setattr(fetch_results, "session", Opener)
+    monkeypatch.setattr(fetch_results.time, "sleep", lambda s: None)
+    run = lambda month: fetch_results.main(["--accept-nse-terms", "--list", "Integrated", "--start", month, "--end", month, "--out", str(tmp_path)])
+    assert run("2025-08") == 3 and not list(tmp_path.glob("*.json"))      # most companies report in August
+    assert run("2025-09") == 0 and (tmp_path / "Integrated_202509.json").exists()
 
 
 def test_a_replaced_isin_or_a_bonds_is_matched_by_issuer_code_only_if_unambiguous():

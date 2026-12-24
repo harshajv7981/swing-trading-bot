@@ -1,6 +1,6 @@
 """Download NSE index constituent lists, which carry each company's industry, for `nsq sectors`.
 
-    python scripts/fetch_sector_lists.py --accept-nse-terms
+    python scripts/fetch_sector_lists.py --accept-nse-terms [--today]
     nsq sectors data/raw/sectors data/bronze --ledger data/raw/ca_ledger.csv --out data/raw/sector_map.csv
 
 NSE publishes today's lists only (Nifty 500, Smallcap 250, Microcap 250, Total Market; before 2015 the
@@ -85,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--accept-nse-terms", action="store_true")
     ap.add_argument("--out", type=Path, default=ROOT / "data/raw/sectors")
+    ap.add_argument("--today", action="store_true", help="only NSE's lists of today, not the Internet Archive's old copies")
     ap.add_argument("--pause", type=float, default=MIN_PAUSE, help="seconds between requests to the Internet Archive")
     a = ap.parse_args(argv)
     if not a.accept_nse_terms:
@@ -94,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     saved = skipped = 0
     try:
-        for ts, orig in snapshots(a.pause):
+        for ts, orig in [] if a.today else snapshots(a.pause):
             name = f"{ts}_{orig.rsplit('/', 1)[-1]}"
             if (a.out / name).exists():
                 continue
