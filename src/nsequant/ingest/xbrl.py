@@ -9,6 +9,9 @@ and quarter, `<bronze>/fundamentals.parquet`:
 - `published_at` is when NSE put out the last file a row uses: the XBRL file's own time, up to weeks
   after the results announcement in 2018, because the figures cannot be had from this source sooner.
 - Only a quarter's first filing counts; a later correction is not used.
+- A row holds what was out within a day of the company's first filing for the quarter, on either basis
+  (LATE). A figure that needs a file from later is left empty, or comes from the other basis: otherwise
+  consolidated accounts filed two years late would replace the figures known at the time.
 - Consolidated figures are used where the quarters a figure needs all have them, else standalone.
   (Consolidated quarterly results became compulsory only in April 2019.) The two are never mixed inside
   one figure.
@@ -35,6 +38,7 @@ from ..store.corp_actions import share_mult
 from . import filings
 
 CHAIN = 5   # quarters a year-on-year figure needs: this one, the same one a year ago and those between
+LATE = pd.Timedelta(days=1)   # the two bases are mostly filed minutes or hours apart
 COLUMNS = ["sid", "period_end", "published_at", "sales_growth", "roe", "gross_prof", "sue", "profit_ttm", "equity", "share_base"]
 QUARTER, YEAR_TO_DATE, BALANCE = "OneD", "FourD", "OneI"   # the files' context ids
 
@@ -112,8 +116,9 @@ def figures(folder: str | Path, files: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([have.reset_index(drop=True), pd.DataFrame([parsed[n] for n in have["file"]])], axis=1)
 
 
-def _one_basis(fig: pd.DataFrame) -> pd.DataFrame:
-    """(sid, quarter) rows of one basis, each value with `<name>_at`, when its last input came out."""
+def _one_basis(fig: pd.DataFrame, due: pd.Series) -> pd.DataFrame:
+    """(sid, quarter) rows of one basis, each value with `<name>_at`, when its last input came out; without
+    the values that came out after `due`, by (quarter, sid)."""
     f = fig.assign(q=fig["period_end"].dt.to_period("Q"))
     quarters = pd.period_range(f["q"].min(), f["q"].max(), freq="Q")
 
@@ -130,12 +135,16 @@ def _one_basis(fig: pd.DataFrame) -> pd.DataFrame:
            "sue": change / change.rolling(8, min_periods=4).std(),
            "profit_ttm": ttm(profit), "equity": equity,
            "roe": ttm(profit) / equity_ok, "gross_prof": ttm(wide("gross")) / equity_ok, "share_base": wide("share_base")}
-    reach = {"sales_growth": CHAIN, "sue": 12, "profit_ttm": 4, "equity": 4, "roe": 4, "gross_prof": 4, "share_base": 1}
+    newest = lambda n: at.rolling(n, min_periods=1).max()
+    sheet = at.where(wide("equity").notna()).ffill(limit=3)      # the balance sheet's own file
+    known = {"sales_growth": np.fmax(at, at.shift(4)), "sue": newest(12), "profit_ttm": newest(4), "equity": np.fmax(at, sheet),
+             "roe": newest(4), "gross_prof": newest(4), "share_base": at}
     cols = {}
     for name, v in out.items():
         v = v.where(at.notna())
-        cols[name] = v.stack()
-        cols[f"{name}_at"] = at.rolling(reach[name], min_periods=1).max().where(v.notna()).stack()
+        when = known[name].where(v.notna()).stack()
+        in_time = when <= due.reindex(when.index)
+        cols[name], cols[f"{name}_at"] = v.stack()[in_time], when[in_time]
     return pd.DataFrame(cols)
 
 
@@ -186,7 +195,8 @@ def clean(fig: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
 def build(fig: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     """One row per company and quarter (COLUMNS), in order of publication; `events` is the panel's."""
     fig = clean(fig, events)
-    con, alone = (_one_basis(fig[fig["consolidated"] == c]) if (fig["consolidated"] == c).any() else pd.DataFrame()
+    due = (fig.groupby([fig["period_end"].dt.to_period("Q"), "sid"])["published_at"].min() + LATE).astype("datetime64[ns]").astype("int64")
+    con, alone = (_one_basis(fig[fig["consolidated"] == c], due) if (fig["consolidated"] == c).any() else pd.DataFrame()
                   for c in (True, False))
     both = con.combine_first(alone) if len(con) else alone
     names = COLUMNS[3:]

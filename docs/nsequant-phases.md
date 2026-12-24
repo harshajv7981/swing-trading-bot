@@ -183,6 +183,10 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
 
      Nothing before 2018, so these features are empty for the first half of the dev period. The models see
      a missing value as the middle rank.
+   - **Late filings (fixed 24 Dec 2026):** a file that came days to years late used to postpone or replace its
+     quarter's row. A row now holds only what was out within a day of the quarter's first filing. About 1% of
+     rows changed; most of them now appear earlier. The P4 runs used the old table and are not rerun: figures
+     in it could come too late, never before they were published.
    - `roe`, `gross_prof` and `book_price` need the year-end reserves, which many companies filed as zero before 2023.
    - **About 1% of the files (141) contradict their own earnings per share**, many exactly 100 times too
      small; their figures are left out. Wrong share counts are replaced by the count before. A few wrong
