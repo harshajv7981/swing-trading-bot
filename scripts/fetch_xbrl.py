@@ -1,6 +1,6 @@
 """Download NSE's XBRL results files for `nsq fundamentals`.
 
-    python scripts/fetch_xbrl.py --accept-nse-terms [--end 2023-12-31] [--limit N]
+    python scripts/fetch_xbrl.py --accept-nse-terms [--start 2026-09-01] [--end 2023-12-31] [--limit N]
 
 The files come from the lists scripts/fetch_results.py saved, for securities that were ever in the
 eligible universe up to --end (nsequant.ingest.xbrl picks which). Each is saved gzipped, otherwise
@@ -66,6 +66,7 @@ def ever_eligible(bronze_dir: Path, ledger: Path, end: str, min_value: float) ->
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--accept-nse-terms", action="store_true")
+    ap.add_argument("--start", default="2014-01-01", help="files published from here on")
     ap.add_argument("--end", default="2023-12-31", help="files published up to here (default: dev period end)")
     ap.add_argument("--min-value", type=float, default=1e8, help="universe: 60-session median value, ₹")
     ap.add_argument("--limit", type=int, help="stop after this many files")
@@ -82,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     sids, ids = ever_eligible(a.data / "bronze", a.data / "raw/ca_ledger.csv", a.end, a.min_value)
     files = xbrl.listed(a.data / "raw/results", ids)
     files = xbrl.wanted(files[files["sid"].isin(sids) & (files["published_at"] <= a.end)]).drop_duplicates("file")
+    files = files[files["published_at"] >= a.start]
     skip = {p.name[:-3] for p in out.glob("*.gz")} | (set(gone.read_text().split()) if gone.exists() else set())
     todo = files[~files["file"].isin(skip)]
     todo = todo.iloc[todo["file"].map(lambda f: hashlib.sha256(f.encode()).hexdigest()).argsort()][:a.limit]
