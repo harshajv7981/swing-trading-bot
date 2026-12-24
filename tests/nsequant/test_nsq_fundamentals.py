@@ -73,15 +73,30 @@ def test_build_by_hand():
     assert (t["published_at"] == t.index + pd.Timedelta(days=40)).all()
 
 
-def test_the_two_bases_are_not_mixed_and_a_late_file_dates_the_row():
-    con = rows(quarters=QS[4:], sales=1e6)
-    alone = rows(basis=False)
-    alone.loc[2, "published_at"] = QS[4] + pd.Timedelta(days=60)                # QS[2]'s file comes after QS[4]'s
-    t = xbrl.build(pd.concat([con, alone], ignore_index=True), NO_EVENTS).set_index("period_end")
+def test_the_two_bases_are_not_mixed():
+    t = xbrl.build(pd.concat([rows(quarters=QS[4:], sales=1e6), rows(basis=False)], ignore_index=True), NO_EVENTS).set_index("period_end")
     assert t.loc[QS[4], "sales_growth"] == pytest.approx(500 / 100 - 1)        # standalone over standalone
     assert t.loc[QS[8], "sales_growth"] == 0                                    # consolidated over consolidated
-    assert t.loc[QS[4], "published_at"] == QS[4] + pd.Timedelta(days=60)
-    assert t.index.is_monotonic_increasing                                      # known at the same moment: the newer quarter is last
+
+
+def test_a_late_file_changes_no_earlier_row():
+    con, alone = rows(profit=8.0), rows(basis=False)
+    con.loc[2, "published_at"] = QS[6] + pd.Timedelta(days=60)                  # QS[2]'s consolidated file comes a year late
+    alone.loc[3, "published_at"] += pd.Timedelta(hours=2)                       # the usual gap between the two
+    files = pd.concat([con, alone], ignore_index=True)
+    full = xbrl.build(files, NO_EVENTS)
+    assert full["period_end"].tolist() == list(QS)
+    assert (full["published_at"] - QS - pd.Timedelta(days=40)).dt.total_seconds().tolist() == [0, 0, 0, 7200] + [0] * 5
+    t = full.set_index("period_end")
+    assert t.loc[QS[5], "profit_ttm"] == 20 and t.loc[QS[7], "profit_ttm"] == 32   # standalone until the late file is out
+    one = rows()                                                                # QS[4]'s file, a year late, is in QS[5]'s chain only for profit
+    one.loc[4, "published_at"] = QS[8] + pd.Timedelta(days=60)
+    late = xbrl.build(one, NO_EVENTS).set_index("period_end")
+    assert QS[4] not in late.index and late.loc[QS[5], "sales_growth"] == 600 / 200 - 1 and np.isnan(late.loc[QS[5], "profit_ttm"])
+    for q in QS[2:]:                                                            # the table as of any day is the full one cut there
+        day = q + pd.Timedelta(days=50)
+        then = xbrl.build(files[files["published_at"] <= day], NO_EVENTS)
+        pd.testing.assert_frame_equal(then, full[full["published_at"] <= day].reset_index(drop=True))
 
 
 def test_share_counts_around_splits_and_filing_errors():
