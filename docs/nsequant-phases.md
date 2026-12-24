@@ -154,8 +154,8 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
      a results month with hardly any entry. Results dates before 2025 are unchanged by it.
    - **Collected every month since 2026-12-24**: `scripts/monthly_filings.sh`, called by `mac_nightly.sh`, takes the
      two current lists, the XBRL files of the last three months and today's sector lists. The XBRL files
-     published from January 2024 to August 2026 (about 12,300) are not downloaded, so year-on-year figures
-     are empty after 2023 until they are. Total-return indices are still by hand.
+     published from January 2024 to August 2026 were added the same day (no study has read them: the lockbox
+     stays closed). Total-return indices are still by hand.
    - NSE lists filings under a company's old ISIN; one replaced by a split before 2014 is matched by
      issuer code. Without that, about 15% of the eligible stocks had no results.
    - Coverage of eligible stocks (ETFs left out), quarters Dec 2014 to Sep 2023, 75 days after the
