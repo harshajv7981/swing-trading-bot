@@ -69,6 +69,12 @@ def test_risk_free_rate_is_spread_over_the_months_sessions():
         stopcheck.risk_free(f, DAYS[:60])
 
 
+def test_a_missing_index_close_is_carried_from_the_session_before():
+    m = pd.Series([1.0, 2.0, 3.0], index=DAYS[[0, 1, 3]])
+    assert stopcheck.carry(m, DAYS[:4]).tolist() == [1.0, 2.0, 2.0, 3.0]
+    assert stopcheck.carry(m, DAYS[:10]).isna().sum() == 1                # not older than 5 sessions
+
+
 def test_stop_check_passes_good_scores_and_fails_bad_ones():
     rng = np.random.default_rng(3)
     sids = [f"S{i:02d}" for i in range(30)]

@@ -1,6 +1,7 @@
 # nsequant P5: does the Stage 1 ranking make a portfolio worth holding?
 
-**Status: agreed 2026-12-23, not yet run.** Harsha settled the seven choices near the end the same day
+**Status: stopped by Harsha on 2026-12-24, before run B.** Agreed on 2026-12-23; run A, the stop check, passed the
+same day, but its best case already misses three of run B's marks (see [Results](#results)). Harsha settled the seven choices near the end the same day
 ("Agree to all seven"). Everything above Results was written before any run. P5 is open because the
 [second P4 attempt](nsq-p4-second-prereg.md) passed; the design is the
 [blueprint](../nsequant-blueprint.md)'s §3.4, §4.3 (M7 to M9) and §4.5.
@@ -154,6 +155,68 @@ fourth read of the dev period.
 6. **The three rule changes** above: fixed κ, volatility cap, narrower tax term.
 7. **No rework on 2015–2023 if it fails.**
 
+## Notes made after the agreement
+
+- **2026-12-23, before any result:** the first start of run A crashed while setting the first path's exposure. It
+  computed no Sharpe, saved nothing and added no trial. NSE has no index file for 11 sessions of 2014–2016, two of them
+  decision dates (4 September and 16 October 2015), so the bear brake had no Nifty 500 close. **Fix:** the last
+  close before the gap is carried forward. Checked on index data alone: the brake is off on both dates, and against
+  leaving the gaps out it differs in 1 of 439 weeks (28 December 2018). No rule or bar changed.
+
 ## Results
 
-Not run yet.
+### Run A: the stop check
+
+Run on Harsha's Mac on 23 Dec 2026, run_id `a6153d52929016c7` (`runs/p5_stop/`), commit `8d0872d` (clean),
+registry trial `a61577e86cea68f1`, N = 108. 2,102 sessions.
+
+**Verdict: pass, 9 of 9 paths** (needed: 7). No costs, spread, impact or tax; Sharpe over the risk-free rate.
+
+| | Sharpe | Return a year | Volatility | Worst fall |
+|---|---|---|---|---|
+| Median path | 1.14 | 23.1% | 14.2% | −30.2% |
+| Range of the 9 paths | 1.03 to 1.35 | 21.9% to 26.9% | 13.4% to 14.9% | −27.0% to −40.6% |
+| Momentum 50 TRI | 0.95 | 23.5% | 18.1% | −38.6% |
+
+- **2015–2018:** median 0.87 against 0.51. **2019–2023:** 1.29 against 1.21. All 9 paths are ahead in both.
+- Average exposure is 83% to 91%.
+
+**Checked after the run.** A separate rebuild, without the project's simulator or exposure code, gives Sharpes within
+0.05 and daily returns correlated at 0.998 or more on every path. Trading one session later lowers the Sharpe on
+the three paths tried (0, 3, 5), by 0.09 to 0.22, so nothing suggests the fills use later information.
+
+### What the pass does not show
+
+The check compared Sharpe only. **The lead is a smoother ride, not a higher return**, and three of run B's marks
+ask for more. The same cost-free, tax-free returns against those marks:
+
+| Run B mark | Needed | Median path | Best path | Paths that reach it |
+|---|---|---|---|---|
+| 4. DSR | ≥ 0.95 | 0.34 | 0.57 | 0 of 9 |
+| 5. SPA p against the TRI | ≤ 0.10 | 1.00 | 0.31 | 0 of 9 |
+| 6. Four-factor alpha t | ≥ 3 | 2.3 | 3.5 | 3 of 9 |
+
+- Run A's own Sharpe raises V[SR] and so the DSR's hurdle. With the P4 trials' variance alone, the median DSR is
+  0.82 and the best 0.93: still 0 of 9.
+- The median path's average return is about 1 point a year **below** the index's, before any cost or tax. The SPA
+  mark needs a lead of about 4 points after both.
+- Costs matter a great deal: in P4, the same scores with costs and without the exposure rules had a median Sharpe
+  of 0.61, on the definition that gives 1.53 here (risk-free rate not subtracted).
+- The exposure rules lowered the Sharpe on 8 of 9 paths in the rebuild (median 1.23 without them, 1.16 with).
+
+This table was not planned; it was made after the result and changes no rule. It says run B can pass only if
+the optimiser adds several points of return a year on top of paying all costs and tax. The stop check should have used run B's return marks as well as the Sharpe.
+
+### Run B: not built, by decision
+
+**Harsha stopped P5 on 24 Dec 2026.** Under the rules above, run A's pass led to run B, so this is a new
+decision, made after seeing run A and the table above. P5 is stopped, not failed: the full portfolio was never
+built or judged.
+
+It is treated like a fail from here on:
+
+- The trade sheet gives the benchmark allocation (Momentum 50 or Nifty 500 index fund).
+- No portfolio rule is reworked on 2015–2023, and none of run B's marks is loosened.
+- The lockbox (2024-01 on) stays closed and P6 does not start.
+- A later attempt needs data nobody has looked at yet, collected forward from its own prereg.
+- **Trials:** 1 of the planned 4 was used, N = 108.
