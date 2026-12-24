@@ -1,7 +1,7 @@
 # nsequant P5: does the Stage 1 ranking make a portfolio worth holding?
 
-**Status: agreed 2026-12-23. Run A, the stop check, passed the same day; run B is not built, and its best case
-already misses three of its marks (see [Results](#results)).** Harsha settled the seven choices near the end the same day
+**Status: stopped by Harsha on 2026-12-24, before run B.** Agreed on 2026-12-23; run A, the stop check, passed the
+same day, but its best case already misses three of run B's marks (see [Results](#results)). Harsha settled the seven choices near the end the same day
 ("Agree to all seven"). Everything above Results was written before any run. P5 is open because the
 [second P4 attempt](nsq-p4-second-prereg.md) passed; the design is the
 [blueprint](../nsequant-blueprint.md)'s §3.4, §4.3 (M7 to M9) and §4.5.
@@ -205,9 +205,18 @@ ask for more. The same cost-free, tax-free returns against those marks:
 - The exposure rules lowered the Sharpe on 8 of 9 paths in the rebuild (median 1.23 without them, 1.16 with).
 
 This table was not planned; it was made after the result and changes no rule. It says run B can pass only if
-the optimiser adds several points of return a year on top of paying all costs and tax. **Whether to build
-run B is open.** The stop check should have used run B's return marks as well as the Sharpe.
+the optimiser adds several points of return a year on top of paying all costs and tax. The stop check should have used run B's return marks as well as the Sharpe.
 
-### Run B
+### Run B: not built, by decision
 
-Not built.
+**Harsha stopped P5 on 24 Dec 2026.** Under the rules above, run A's pass led to run B, so this is a new
+decision, made after seeing run A and the table above. P5 is stopped, not failed: the full portfolio was never
+built or judged.
+
+It is treated like a fail from here on:
+
+- The trade sheet gives the benchmark allocation (Momentum 50 or Nifty 500 index fund).
+- No portfolio rule is reworked on 2015–2023, and none of run B's marks is loosened.
+- The lockbox (2024-01 on) stays closed and P6 does not start.
+- A later attempt needs data nobody has looked at yet, collected forward from its own prereg.
+- **Trials:** 1 of the planned 4 was used, N = 108.
