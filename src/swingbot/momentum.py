@@ -626,6 +626,8 @@ def main(argv: list[str] | None = None) -> int:
         done = update(args.data, args.ledger, calendar, extra=extra)
         if not done:
             print("nothing to book: no new month-end in the data yet")
+            if args.ledger.exists():  # a late benchmark or next-day fill may have changed a booked month
+                _write_report(args.ledger)
             return 0
         for m in done:
             print(f"booked {m['date']}: value Rs {m['value']:,.0f}, {len(m['orders'])} orders, "
@@ -637,15 +639,17 @@ def main(argv: list[str] | None = None) -> int:
             notify(f"New monthly stock list for your adviser: {path}")
         except Exception as e:  # noqa: BLE001
             print(f"adviser brief not written: {e}", file=sys.stderr)
-    ledger = json.loads(args.ledger.read_text()) if args.ledger.exists() else new_ledger()
-    text = report(ledger)
-    if args.cmd == "update":
-        REPORT.parent.mkdir(parents=True, exist_ok=True)
-        REPORT.write_text(text)
-        print(f"report: {REPORT}, scorecard: {_scorecard(args.ledger, Path(scorecard.OUT))}")
-    else:
-        sys.stdout.write(text)
+        _write_report(args.ledger)
+        return 0
+    sys.stdout.write(report(json.loads(args.ledger.read_text()) if args.ledger.exists() else new_ledger()))
     return 0
+
+
+def _write_report(ledger_path: Path) -> None:
+    from . import scorecard
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(report(json.loads(ledger_path.read_text())))
+    print(f"report: {REPORT}, scorecard: {_scorecard(ledger_path, Path(scorecard.OUT))}")
 
 
 def _scorecard(ledger_path: Path, out: Path) -> Path:

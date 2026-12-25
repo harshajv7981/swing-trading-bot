@@ -219,6 +219,21 @@ def test_the_nightly_pull_warns_when_the_data_stops_moving(tmp_path, monkeypatch
     assert len(said) == 1 and "days old" in said[0]
 
 
+def test_a_benchmark_that_arrives_late_reaches_the_report(tmp_path, monkeypatch):
+    write_stocks(tmp_path / "d")
+    ledger, late = tmp_path / "l.json", tmp_path / "d" / "nifty midcap 150.csv"
+    index = late.read_text()
+    late.unlink()
+    momentum.update(tmp_path / "d", ledger, KNOWN_2025, start="2025-07-01")
+    monkeypatch.setattr(momentum, "REPORT", tmp_path / "report.md")
+    monkeypatch.setattr(momentum, "_scorecard", lambda *a: tmp_path / "card.html")
+    monkeypatch.setattr(momentum, "due", lambda *a: [])         # nothing new to book
+    late.write_text(index)
+    momentum.main(["update", "--data", str(tmp_path / "d"), "--ledger", str(ledger)])
+    months = json.loads(ledger.read_text())["months"]
+    assert months[1]["indexes"] and (tmp_path / "report.md").read_text() == momentum.report(json.loads(ledger.read_text()))
+
+
 def test_bhavcopy_books_a_month_end_eod2_lacks_and_the_benchmark_fills_in_later(tmp_path):
     write_stocks(tmp_path / "full")
     write_stocks(tmp_path / "d", end="2025-08-15")

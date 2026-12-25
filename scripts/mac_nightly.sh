@@ -55,5 +55,8 @@ $V/swingbot-real check
 $V/python -m swingbot.reminders
 # Fridays (or the week's last session): the two TradingAgents paper tests on the Anthropic API; notifies by itself.
 sh scripts/agents_weekly.sh || true
+# What git ignores and can't be fetched again, copied to iCloud Drive.
+zsh scripts/backup_state.sh ||
+  $V/python -c "from swingbot.momentum import notify; notify('The nightly backup to iCloud Drive failed: see ~/Library/Logs/swingbot/momentum.log')"
 # Last month's company results, their figures and today's sector lists, once a month; last, because it can take an hour.
 sh scripts/monthly_filings.sh

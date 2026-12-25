@@ -4,13 +4,15 @@
 #   scripts/backup_state.sh              # to ~/Library/Mobile Documents/com~apple~CloudDocs/swingbot-backup
 #   SWINGBOT_BACKUP_DIR=/some/dir scripts/backup_state.sh
 #
-# What: data/state (M6 and paper ledgers, agent calls, Dhan books), runs/trading-agents (large-cap
-# calls), runs/agents-trial (mid-cap briefs). Not alpaca_raw.jsonl (account details; the US trial
+# What: data/state (M6 and paper ledgers, agent calls, Dhan books), runs (every study's results and the
+# trial registry; not kronos and weekly-rules, 250 MB of old outputs), and the inputs made or exported by
+# hand: corporate-action exports, index files, the ledger and the sector map. About 45 MB. Not the NSE and
+# eod2 downloads (2.5 GB, can be fetched again), nor alpaca_raw.jsonl (account details; the US trial
 # keeps its state on the us-trial-state branch). Nothing is published: iCloud Drive is private.
 #
 # <dest>/latest is a mirror that never deletes. A file that changed or was removed here keeps its
 # older copy in <dest>/changed/<date>/, so a bad overwrite is not copied over the only good one.
-# Weekly runs it at the end of scripts/agents_weekly.sh; run it by hand after `swingbot-momentum update`.
+# The Mac's nightly job runs it (scripts/mac_nightly.sh).
 set -eu
 REPO=${0:A:h:h}
 DEST=${SWINGBOT_BACKUP_DIR:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/swingbot-backup}
@@ -20,6 +22,7 @@ today=$(date +%F)
 mkdir -p "$DEST/latest" "$DEST/changed/$today"
 rsync -a --backup --backup-dir="$DEST/changed/$today" \
   --exclude alpaca_raw.jsonl --exclude .DS_Store \
-  data/state runs/trading-agents runs/agents-trial "$DEST/latest/"
+  --exclude /runs/kronos --exclude /runs/weekly-rules --exclude /runs/momentum-trial/code \
+  data/state runs data/raw/corp_actions data/raw/indices data/raw/ca_ledger.csv data/raw/sector_map.csv "$DEST/latest/"
 rmdir "$DEST/changed/$today" 2>/dev/null || true
 echo "backup: $(find "$DEST/latest" -type f | wc -l | tr -d ' ') files in $DEST/latest"
