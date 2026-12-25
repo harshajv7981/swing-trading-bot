@@ -291,24 +291,39 @@ def test_api_run_skips_a_stock_called_in_the_last_five_days(tmp_path, monkeypatc
     assert "INFY: last call was 2026-11-10" in lines[0] and len(seen) == 12
 
 
-def test_score_keeps_the_api_test_apart_from_skill_calls(tmp_path, monkeypatch, capsys):
+def test_score_counts_only_the_scheduled_jobs_calls(tmp_path, monkeypatch, capsys):
     from swingbot import agent_calls
 
     flat = [100] * 9
     prices = {"NIFTY50": closes([50] * 10), "INFY": closes(flat + [105]), "TCS": closes(flat + [98])}
     monkeypatch.setattr(agent_calls, "router_closes", lambda t: prices[t])
+    monkeypatch.setattr("swingbot.agents_trial.PLAN_FROM", call()["as_of"][:10])
     log = tmp_path / "d.jsonl"
-    rows = [call(), {**call(ticker="TCS", rating="Underweight"), "engine": "api"}]
+    rows = [call(), {**call(ticker="TCS", rating="Underweight"), "engine": "plan"}]
     log.write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert main(["--log", str(log), "score"]) == 0
-    out = capsys.readouterr().out
-    test, skill = out.split("Earlier skill calls")
+    test, other = capsys.readouterr().out.split("Other calls")
     assert "TCS" in test and "INFY" not in test and "1 calls: 1 settled" in test
-    assert "INFY" in skill and "TCS" not in skill
+    assert "INFY" in other and "TCS" not in other
     # One stock's history stays whole, whichever engine made each call (the Portfolio Manager's memory).
     assert main(["--log", str(log), "score", "--ticker", "INFY"]) == 0
-    assert "Earlier skill calls" not in capsys.readouterr().out
-    # No API call yet: the test says so instead of borrowing the skill's.
+    assert "Other calls" not in capsys.readouterr().out
+    # No counted call yet: the test says so instead of borrowing the others.
     log.write_text(json.dumps(call()) + "\n")
     main(["--log", str(log), "score"])
-    assert "none yet" in capsys.readouterr().out.split("Earlier skill calls")[0]
+    assert "none yet" in capsys.readouterr().out.split("Other calls")[0]
+
+
+def test_only_the_scheduled_job_can_log_a_counted_call(tmp_path, monkeypatch):
+    from swingbot.agents_trial import PLAN_MODEL, STAMP_ENV
+
+    now = f"{pd.Timestamp.now(tz='Asia/Kolkata'):%Y-%m-%d %H:%M}"
+    log, f = tmp_path / "d.jsonl", tmp_path / "c.json"
+    monkeypatch.delenv(STAMP_ENV, raising=False)
+    f.write_text(json.dumps({**call(), "as_of": now, "engine": "plan"}))      # a file can't claim to count
+    assert main(["--log", str(log), "record", str(f)]) == 0
+    monkeypatch.setenv(STAMP_ENV, PLAN_MODEL)
+    f.write_text(json.dumps({**call(ticker="TCS"), "as_of": now, "model": "something-else"}))
+    assert main(["--log", str(log), "record", str(f)]) == 0
+    rows = [json.loads(line) for line in log.read_text().splitlines()]
+    assert rows[0]["engine"] == "skill" and (rows[1]["engine"], rows[1]["model"]) == ("plan", PLAN_MODEL)

@@ -1,5 +1,24 @@
 # TradingAgents as a Claude Code skill: forward paper test, fixed before the first call
 
+**Change on 2026-12-25, before any counted call was made:** the API engine never ran (no key was
+added), so no call has counted yet. Harsha chose to use their Claude plan instead of paying for the
+API, so the calls move back to the `trading-agents` skill, and the test starts on that engine.
+
+- **What counts:** calls made by the scheduled job (`scripts/agents_weekly.sh`) from Friday
+  2027-01-01, always on `claude-sonnet-5-6`. The job stamps the model on each call, and `score` counts
+  only those. A call made by hand, on another model, or through the API is logged and reported apart,
+  and the 10 calls from 6 Nov stay a separate record.
+- **Judgement rule unchanged:** the first Friday on or after 31 May 2027, or after 200 settled
+  directional counted calls, whichever comes first. The Fridays in condition 2 run from 2027-01-01.
+- **No fallback.** The job never uses the API. A stock the plan's usage limit, an expired sign-in or
+  missing prices leaves without a call counts against condition 2, not as a Hold.
+- **The schedule:** the week's last session, from the 21:00 nightly job.
+- **"Known differences" below applies again:** one session plays every role. The watchlist, rating
+  scale, score, cost and the three conditions are unchanged. If the plan stops serving this model, that
+  is a new change note and a restart, not a quiet swap.
+
+The 2026-11-13 note below is superseded where it says the API's calls count.
+
 **Change on 2026-11-13, before any call was scored:** the calls move from the
 `trading-agents` skill to the Anthropic API (`swingbot-agent-calls run`,
 `claude-haiku-5-5`), and the test restarts on that engine. The first scored

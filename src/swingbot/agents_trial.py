@@ -3,9 +3,9 @@
 Runs TauricResearch/TradingAgents on 20 fixed mid-cap stocks once a week and
 scores its ratings on paper. Nothing here places an order.
 
-Two ways to make the weekly decisions. The test's engine is the API from
-2026-11-20; the skill made the first week (6 Nov), which `score` keeps as a
-separate record, outside the pass bar.
+Two ways to make the weekly decisions. The test counts the skill's ratings made by
+scripts/agents_weekly.sh from PLAN_FROM, engine "plan" (`counted`); `score` reports
+everything else, such as the 6 Nov week, as a separate record outside the pass bar.
 
 * Skill (no API key): Claude Code plays TradingAgents' roles
   using the `tradingagents-weekly` skill (.claude/skills/tradingagents-weekly).
@@ -19,7 +19,7 @@ separate record, outside the pass bar.
   writes the analyst, debate, trader, risk and portfolio-manager notes, and
   `record` logs the rating.
 
-* API (needs ANTHROPIC_API_KEY): the full TradingAgents graph on Haiku. The test's engine.
+* API (needs ANTHROPIC_API_KEY): the full TradingAgents graph on Haiku. Not counted.
 
       swingbot-agents run [--date YYYY-MM-DD] [--limit N] [--max-usd 3]
 
@@ -37,8 +37,7 @@ Either way:
 log. A stock already decided for that date is skipped, so an interrupted run
 continues where it stopped. Every LLM call's tokens are counted and priced.
 
-`score` counts the API's weeks as the test and reports the skill's apart
-(runs/agents-trial/report-skill.md). It holds each Buy or Overweight call from the first close after the
+`score` reports the ratings that don't count apart (runs/agents-trial/report-skill.md). It holds each Buy or Overweight call from the first close after the
 decision date to the fifth close after that, the rule TradingAgents' own
 backtest uses. The paper book puts equal money in every such call each week
 and pays 0.20% a side; the comparison is the same 20 stocks held in equal
@@ -81,6 +80,10 @@ LONG = {"Buy", "Overweight"}
 HOLD_SESSIONS = 5
 COST_SIDE = 0.002
 KEY_ENV = "ANTHROPIC_API_KEY"
+# What both agents tests count (change notes of 2026-12-25): the scheduled job's ratings, on one model.
+PLAN_FROM = "2027-01-01"
+PLAN_MODEL = "claude-sonnet-5-6"
+STAMP_ENV = "SWINGBOT_AGENT_MODEL"  # set only by scripts/agents_weekly.sh; `record` then logs engine "plan"
 MAX_USD = 3.0  # an API run stops before the next stock once it has spent this much
 INDEX = "nifty midcap 150"
 
@@ -418,10 +421,15 @@ def engine_of(d: dict) -> str:
     return d.get("engine", "api")
 
 
-def split_engines(decisions: list[dict]) -> tuple[list[dict], list[dict]]:
-    """(the test's API decisions, the skill weeks kept as a separate record)."""
-    return ([d for d in decisions if engine_of(d) == "api"],
-            [d for d in decisions if engine_of(d) != "api"])
+def counted(engine: str, day: str) -> bool:
+    """Whether a rating is part of either agents test, or only a record beside it."""
+    return engine == "plan" and day[:10] >= PLAN_FROM
+
+
+def split_counted(decisions: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(the test's decisions, the ones kept as a separate record)."""
+    test = [d for d in decisions if counted(engine_of(d), d["date"])]
+    return test, [d for d in decisions if d not in test]
 
 
 def closes(data: Path, symbol: str) -> pd.Series | None:
@@ -495,17 +503,17 @@ def compound(xs) -> float:
     return v - 1
 
 
-def report(result: dict, decisions: list[dict], skill_record: bool = False) -> str:
+def report(result: dict, decisions: list[dict], separate: bool = False) -> str:
     weeks, calls = result["weeks"], result["calls"]
     first = min((d["date"] for d in decisions), default=None)
-    if skill_record:
-        lines = ["# TradingAgents paper test: skill weeks (separate record, not part of the pass bar)", "",
-                 f"The weeks decided by Claude Code playing the roles, from {first}, before the test moved to "
-                 "the API. Rules: docs/research/tradingagents-paper-test.md.", ""]
+    if separate:
+        lines = ["# TradingAgents paper test: other ratings (separate record, not part of the pass bar)", "",
+                 f"Ratings from {first} made before {PLAN_FROM}, by hand, on another model or through the API. "
+                 "Rules: docs/research/tradingagents-paper-test.md.", ""]
     else:
         lines = ["# TradingAgents paper test", "",
                  "Rules: docs/research/tradingagents-paper-test.md. 20 fixed mid-caps, weekly. The pass bar "
-                 "counts the API engine's weeks only"
+                 f"counts the scheduled job's weeks on {PLAN_MODEL} only"
                  + (f", from {first}" if first else ", which have not started") + ". Engines: "
                  + (", ".join(sorted({f"{engine_of(d)} ({d.get('model') or '?'})" for d in decisions}))
                     or "none yet") + ".", ""]
@@ -622,23 +630,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"briefs in {brief(day, stocks, args.data)}")
         return 0
     if args.cmd == "record":
+        stamp = os.environ.get(STAMP_ENV)
         try:
             row = record(date.fromisoformat(args.date), args.symbol, args.rating, args.summary,
-                         model=args.model)
+                         engine="plan" if stamp else "skill", model=stamp or args.model)
         except ValueError as exc:
             print(f"not recorded: {exc}", file=sys.stderr)
             return 2
         print(f"recorded {row['symbol']} {row['date']}: {row['rating']}")
         return 0
     if args.cmd == "score":
-        api, skill = split_engines(decisions)
-        text = report(score(api, args.data), api)
+        test, other = split_counted(decisions)
+        text = report(score(test, args.data), test)
         RUNS.mkdir(parents=True, exist_ok=True)
         REPORT.write_text(text)
-        if skill:
-            skill_text = report(score(skill, args.data), skill, skill_record=True)
-            REPORT_SKILL.write_text(skill_text)
-            text += "\n" + skill_text
+        if other:
+            other_text = report(score(other, args.data), other, separate=True)
+            REPORT_SKILL.write_text(other_text)
+            text += "\n" + other_text
         print(text)
         return 0
     print(cost_summary(decisions))
