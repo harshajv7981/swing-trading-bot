@@ -270,6 +270,42 @@ def load_config(path: str | None) -> Config:
     return Config(**{**asdict(Config()), **raw})
 
 
+def prepare(bronze_dir, ledger, data: dict, *, market: str = "NIFTY 500", sectors=None, filings=None, fundamentals=None):
+    """(dataset, simulator rows with locks and frictions, events, price-adjusted panel, the market's name), all
+    cut at `data["end"]`."""
+    from .. import sim, universe
+    from ..features import inputs as inputs_mod
+    from ..labels import triple_barrier
+    from ..models import dataset
+    from ..store import asof, bronze, corp_actions
+
+    end = data["end"]
+    panel = asof.Panel(bronze.read(bronze_dir), corp_actions.load(ledger))
+    index = vix = None
+    if (Path(bronze_dir) / bronze.INDICES).exists():
+        idx = bronze.read_indices(bronze_dir)
+        index = inputs_mod.market_from_indices(idx, market)
+        vix = inputs_mod.vix_from_indices(idx)
+    smap = pd.read_csv(sectors) if sectors else None
+    filed = pd.read_parquet(filings) if filings else None
+    fund = pd.read_parquet(fundamentals) if fundamentals else None
+    inp = inputs_mod.build(panel, end=end, market=index, vix=vix, sector_map=smap, filings=filed, fundamentals=fund)
+    raw = panel.get(end=end, asof=end, adjust="none")
+    lk = universe.locks(raw, panel.events)
+    el = universe.eligible(raw, lk, min_value=data["min_value"])
+    mask = el.pivot(index="date", columns="sid", values="eligible").reindex(
+        index=inp.dates, columns=inp.sids).fillna(False).astype(bool)
+    adj = panel.get(end=end, asof=end, adjust="price")
+    fr = sim.frictions(adj)
+    spread = fr.pivot(index="date", columns="sid", values="half_spread").reindex(index=inp.dates, columns=inp.sids)
+    tb_cost = triple_barrier.ROUND_TRIP + 2 * spread.fillna(spread.stack().median())
+    tb = triple_barrier.label(inp, mask, cost=tb_cost)
+    ds = dataset.build(inp, mask, start=data["start"], end=end, triple_barrier=tb)
+    rows = raw.merge(lk[["sid", "date", "upper_lock", "lower_lock"]], on=["sid", "date"], how="left").merge(
+        fr, on=["sid", "date"], how="left")
+    return ds, rows, panel.events if len(panel.events) else None, adj, inp.market_name
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nsequant.validate.study", description=__doc__.split("\n\n")[0])
     ap.add_argument("bronze")
@@ -295,43 +331,16 @@ def main(argv: list[str] | None = None) -> int:
     if pd.Timestamp(cfg.data["end"]) >= pd.Timestamp(LOCKBOX_START):
         ap.error(f"--end {cfg.data['end']} reaches the lockbox (from {LOCKBOX_START}); it is opened once, in P6")
 
-    from .. import manifest, sim, universe
-    from ..features import inputs as inputs_mod
-    from ..labels import triple_barrier
-    from ..models import dataset
+    from .. import manifest, sim
     from ..portfolio.costs import CostModel
-    from ..store import asof, bronze, corp_actions
     from .registry import Registry
 
-    end = cfg.data["end"]
-    panel = asof.Panel(bronze.read(a.bronze), corp_actions.load(a.ledger))
-    market = vix = None
-    if (Path(a.bronze) / bronze.INDICES).exists():
-        idx = bronze.read_indices(a.bronze)
-        market = inputs_mod.market_from_indices(idx, a.market)
-        vix = inputs_mod.vix_from_indices(idx)
-    smap = pd.read_csv(a.sectors) if a.sectors else None
-    filed = pd.read_parquet(a.filings) if a.filings else None
-    fund = pd.read_parquet(a.fundamentals) if a.fundamentals else None
     cfg.data["neutral"] = "sector" if a.sectors else "market"
     # part of the trial's id: the same models on other features are another trial
     cfg.data["inputs"] = [n for n in ("sectors", "filings", "fundamentals") if getattr(a, n)]
     cfg.data["funds"] = False                # universe.eligible leaves exchange-traded funds out
-    inp = inputs_mod.build(panel, end=end, market=market, vix=vix, sector_map=smap, filings=filed, fundamentals=fund)
-    raw = panel.get(end=end, asof=end, adjust="none")
-    lk = universe.locks(raw, panel.events)
-    el = universe.eligible(raw, lk, min_value=cfg.data["min_value"])
-    mask = el.pivot(index="date", columns="sid", values="eligible").reindex(
-        index=inp.dates, columns=inp.sids).fillna(False).astype(bool)
-    adj = panel.get(end=end, asof=end, adjust="price")
-    fr = sim.frictions(adj)
-    spread = fr.pivot(index="date", columns="sid", values="half_spread").reindex(index=inp.dates, columns=inp.sids)
-    tb_cost = triple_barrier.ROUND_TRIP + 2 * spread.fillna(spread.stack().median())
-    tb = triple_barrier.label(inp, mask, cost=tb_cost)
-    ds = dataset.build(inp, mask, start=cfg.data["start"], end=end, triple_barrier=tb)
-    rows = raw.merge(lk[["sid", "date", "upper_lock", "lower_lock"]], on=["sid", "date"], how="left").merge(
-        fr, on=["sid", "date"], how="left")
-    events = panel.events if len(panel.events) else None
+    ds, rows, events, _, market_name = prepare(a.bronze, a.ledger, cfg.data, market=a.market, sectors=a.sectors,
+                                               filings=a.filings, fundamentals=a.fundamentals)
 
     result = run(ds, cfg, rows=rows, events=events, cost=sim.nse(CostModel.load(a.costs)), capital=a.capital,
                  stage2=not a.no_stage2, permuted=not a.no_permuted)
@@ -345,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
         data["fundamentals"] = manifest.file_hash(a.fundamentals)
     man = manifest.build(configs=[a.costs], data=data,
                          params=asdict(cfg), root=Path(__file__).resolve().parents[3])
-    man.update({"feature_version": feat_registry.version(), "market": inp.market_name, "rows": len(ds),
+    man.update({"feature_version": feat_registry.version(), "market": market_name, "rows": len(ds),
                 "decision_dates": int(ds.meta["date"].nunique()), "features": ds.cs + ds.context})
     if a.registry:
         reg = Registry(a.registry)

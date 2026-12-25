@@ -86,15 +86,15 @@ M6 above is the first attempt, built on survivors-only data. The rebuild,
 `src/nsequant`, does it properly, in seven phases
 ([docs/nsequant-blueprint.md](docs/nsequant-blueprint.md)):
 
-| Phase | What it builds | Status (5 Dec 2026) |
+| Phase | What it builds | Status (25 Dec 2026) |
 |---|---|---|
 | P0 Scaffold | Package, cost model, run manifest, synthetic test data, CI | Done |
 | P1 Data layer | Every NSE stock 2014–2026, delisted ones included, adjusted for every split, bonus, rights issue, demerger and dividend, checked by a gate | Done: the gate passes on 3,199 sessions |
-| P2 Simulator and baseline | Daily simulator with next-day fills and real NSE costs; M6 and a simple rival run through it | Built; M6 on the new data is next |
-| P3 Features and labels | About 70 inputs in 7 groups, each known on the day it is used | Not started |
-| P4 Models | A learned stock ranker plus a filter that sizes each bet, tested on 9 separate paths through history | Not started |
-| P5 Portfolio and risk | An optimiser that weighs expected gain against risk, costs and tax per lot | Not started |
-| P6 Lockbox and shadow | One untouched final test on 2024–2026, then 26 weeks of paper trade sheets | Not started |
+| P2 Simulator and baseline | Daily simulator with next-day fills and real NSE costs; M6 and a simple rival run through it | Built; M6 on the new data failed its bar on 15 Dec |
+| P3 Features and labels | About 70 inputs in 7 groups, each known on the day it is used | Built; passed its gate on the second run, 23 Dec |
+| P4 Models | A learned stock ranker plus a filter that sizes each bet, tested on 9 separate paths through history | Built; the ranker passed on the second attempt, 23 Dec; the filter was dropped |
+| P5 Portfolio and risk | An optimiser that weighs expected gain against risk, costs and tax per lot | Built; failed on 25 Dec: after costs and tax it trails the Momentum 50 index |
+| P6 Lockbox and shadow | One untouched final test on 2024–2026, then 26 weeks of paper trade sheets | Does not start: P5 failed |
 
 Each phase has a pass bar written in advance. A failure is recorded, not
 retried quietly, and the weekly list then falls back to "hold the index fund".

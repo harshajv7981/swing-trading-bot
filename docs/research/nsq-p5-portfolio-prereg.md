@@ -1,6 +1,7 @@
 # nsequant P5: does the Stage 1 ranking make a portfolio worth holding?
 
-**Status: stopped by Harsha on 2026-12-24, before run B.** Agreed on 2026-12-23; run A, the stop check, passed the
+**Status: fail.** Run B was run on 2026-12-25 and misses 6 of its 8 marks (see [Run B](#run-b-the-full-portfolio-1)). P5 had
+been stopped on 2026-12-24, before run B, and reopened by Harsha the next day to build it as agreed ([Notes](#notes-made-after-the-agreement)). Agreed on 2026-12-23; run A, the stop check, passed the
 same day, but its best case already misses three of run B's marks (see [Results](#results)). Harsha settled the seven choices near the end the same day
 ("Agree to all seven"). Everything above Results was written before any run. P5 is open because the
 [second P4 attempt](nsq-p4-second-prereg.md) passed; the design is the
@@ -163,6 +164,35 @@ fourth read of the dev period.
   close before the gap is carried forward. Checked on index data alone: the brake is off on both dates, and against
   leaving the gaps out it differs in 1 of 439 weeks (28 December 2018). No rule or bar changed.
 
+- **2026-12-25, before any run B code or result: P5 is reopened.** Harsha reversed the 24 December decision and asked for
+  run B as agreed. It was made knowing run A's result and the table of missed marks below, and against the advice to
+  leave P5 stopped. No rule, limit or pass mark changes, the lockbox stays closed, and there is one run.
+- **2026-12-25, before any run B result: details the plan left open**, settled while writing the code:
+  - *Costs in the optimiser:* the statutory charges and brokerage of an order of 1.5% of NAV, as a fraction of its value,
+    plus half the spread; impact as in the simulator. Spread, volatility and traded value are the simulator's own
+    20-session figures, known at the decision's close.
+  - *Tax term:* a lot counts if it turns 12 months old within the next 28 calendar days (20 weekdays). The charge is spread
+    evenly over the holding, which keeps the problem convex.
+  - *Exposure held* is the invested share of NAV at the previous close; days with under 5% invested are left out.
+  - *Risk model:* the factors are estimated on the stocks scored that week; a held stock without a score gets its loadings by
+    regression on them. A session without a price counts as no move.
+  - *Locked stocks:* one at a lower lock, or with no price that day, keeps its weight. If that alone breaks a limit, the limit is
+    raised just enough to allow it.
+  - *Forced exits* are checked at every close, not only weekly. "Held but not scored" means no buying.
+  - *Rescaling* after small weights are dropped goes back up to the total before, in proportion, while each limit has room.
+    A change under 0.01% of NAV is not traded.
+  - *"Unclassified"* counts as a sector.
+  - *Tax ledger:* long-term means sold after the first anniversary of purchase. Losses are set off as the law allows (short-term
+    against both kinds, long-term against long-term only) before the exemption. Trading charges are not deducted, a
+    little against the strategy. A split, bonus, rights issue or demerger keeps the lots' total cost and purchase dates.
+    NAV is after the tax owed so far.
+  - *Doubled costs* means charges, spread and impact, in the simulator and in what the optimiser expects. That run and the
+    ₹5 crore run are made on the median path only.
+  - *DSR:* N and V[SR] count run B's own three trials, so N = 111.
+  - *Walk-forward:* retrained at the first decision of each month once 52 weekly dates have finished labels, so it starts about a
+    year later than the paths. It reads today's company figures, corrected for late filings on 24 December; the paths' scores
+    used the table before that.
+
 ## Results
 
 ### Run A: the stop check
@@ -207,7 +237,7 @@ ask for more. The same cost-free, tax-free returns against those marks:
 This table was not planned; it was made after the result and changes no rule. It says run B can pass only if
 the optimiser adds several points of return a year on top of paying all costs and tax. The stop check should have used run B's return marks as well as the Sharpe.
 
-### Run B: not built, by decision
+### Stopped before run B, 24 December (reversed the next day)
 
 **Harsha stopped P5 on 24 Dec 2026.** Under the rules above, run A's pass led to run B, so this is a new
 decision, made after seeing run A and the table above. P5 is stopped, not failed: the full portfolio was never
@@ -220,3 +250,50 @@ It is treated like a fail from here on:
 - The lockbox (2024-01 on) stays closed and P6 does not start.
 - A later attempt needs data nobody has looked at yet, collected forward from its own prereg.
 - **Trials:** 1 of the planned 4 was used, N = 108.
+
+### Run B: the full portfolio
+
+Run on Harsha's Mac on 25 Dec 2026, once, run_id `2cddea248c58e54c` (`runs/p5_run_b/`), commit `10bab0a` (clean), registry trials
+`afb316393e0f673f`, `41ffbe3091575859` and `2f49e78c2c0a827c`, N = 111. 2,102 sessions, 439 weekly decisions.
+
+**Verdict: fail, 2 of 8 marks met.** After costs and tax the portfolio has a lower Sharpe than the Momentum 50 TRI on
+all 9 paths.
+
+| Mark (median path unless stated) | Needed | Result | |
+|---|---|---|---|
+| 1. Sharpe | ≥ 0.9 | 0.64 | fail |
+| 2. Paths above the TRI's Sharpe (0.95) | ≥ 7 of 9 | 0 of 9 | fail |
+| 3. Worst fall | no deeper than −38.6% | −27.9% | pass |
+| 4. DSR | ≥ 0.95 | 0.21 | fail |
+| 5. SPA p against the TRI | ≤ 0.10 | 1.00 | fail |
+| 6. Four-factor alpha t | ≥ 3 | 0.08 | fail |
+| 7. Sharpe with costs doubled | above 0.95 | 0.54 | fail |
+| 8. Paths above the price-only null's Sharpe (0.58) | ≥ 7 of 9 | 8 of 9 | pass |
+
+It is not close: the best path reaches a Sharpe of 0.70, a DSR of 0.27 and an alpha t of 0.6.
+
+| After costs and tax, except the two indices | Sharpe | Return a year | Volatility | Worst fall |
+|---|---|---|---|---|
+| Median path | 0.64 | 14.5% | 14.1% | −27.9% |
+| Range of the 9 paths | 0.54 to 0.70 | 13.2% to 15.7% | 14.1% to 14.5% | −24.4% to −30.7% |
+| Price-only null | 0.58 | 13.8% | 14.4% | −24.3% |
+| Median path, ₹5 crore | 0.57 | 13.4% | 14.1% | −27.6% |
+| Momentum 50 TRI | 0.95 | 23.5% | 18.1% | −38.6% |
+| Momentum 50 index fund, after a 0.4% fee and tax | 0.84 | 21.4% | 18.5% | −39.2% |
+| Nifty 500 TRI | 0.55 | 14.3% | 16.6% | −38.1% |
+
+- **Where the return went** (median path, a year, as a share of average NAV): tax 4.0 points, spread and impact 1.3,
+  charges 0.9. Holdings last about 2.3 months, so most gains are taxed at the short-term rate. Adding all of it back gives
+  roughly 21%, still less than the index.
+- **Exposure:** 76% invested on average, 17 stocks. That is where the lower volatility and the shallower fall come from.
+- **Walk-forward** (from August 2016, models that saw only the past): Sharpe 0.55, 13.0% a year. Over the same sessions the
+  median path has 0.69, the price-only null 0.65 and the TRI 1.01. Trained the only way it could have been used, the model is behind the null.
+- **2015–2018:** median path 0.22 against the TRI's 0.51. **2019–2023:** 0.96 against 1.21.
+
+**Checked after the run.** A separate rebuild of the median path from its 7,195 fills (cash, dividends, interest and first-in-first-out
+tax, sharing no code with the study) gives the same daily returns to 4e-11 and the same tax. No order filled against a circuit
+lock, above 10% of the day's value, or as a buy outside the EQ series. The solver reached full accuracy in 438 of the
+439 weeks and its looser tolerance in the other. Before the run, the code for the marks reproduced run A's published figures.
+
+**What follows,** as set out above: the trade sheet gives the benchmark allocation (Momentum 50 or Nifty 500 index fund), no
+portfolio rule is reworked on 2015–2023, the lockbox stays closed and P6 does not start.

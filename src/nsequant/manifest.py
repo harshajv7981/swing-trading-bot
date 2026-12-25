@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
-PACKAGES = ("numpy", "pandas", "pyarrow", "polars", "duckdb", "lightgbm", "scikit-learn", "cvxpy")
+PACKAGES = ("numpy", "pandas", "pyarrow", "polars", "duckdb", "lightgbm", "scikit-learn", "cvxpy", "clarabel")
 
 
 def file_hash(path: str | Path) -> str:

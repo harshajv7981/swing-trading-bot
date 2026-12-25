@@ -16,6 +16,12 @@ fill at the next session's VWAP each stock trades, plus slippage and the NSE cos
 `fill="close"` fills at the target date's own close with no locks, participation or slippage:
 the legacy same-close mode, kept only so the golden test can compare with the old studies.
 
+A portfolio that depends on its own past passes `decide` instead of `targets`: called at every close but the last
+with (date, NAV, shares, last prices), it returns (weights or None, stocks to sell out of). Weights
+replace all open orders; None leaves them. `book` (`portfolio.tax.Ledger`) sees every trade and
+dividend: NAV is then after the tax owed so far, which is paid on the tax year's last session, and on
+the last day what is still held is taxed as if sold.
+
 `rows` are unadjusted prices: (sid, date, close, vwap, value) and optionally upper_lock,
 lower_lock (from `universe.locks`) and half_spread, sigma, adv (from `frictions`).
 """
@@ -27,6 +33,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
+from .portfolio.tax import fiscal_year
 
 ETA = 0.8   # square-root impact coefficient (blueprint table of costs)
 
@@ -69,16 +77,19 @@ class Result:
     holdings: dict            # sid → shares at the end
 
 
-def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame | None = None,
+def simulate(rows: pd.DataFrame, targets: pd.DataFrame | None = None, *, events: pd.DataFrame | None = None,
              fill: str = "vwap_next", cost=flat(0.0), capital: float = 1e7, whole_shares: bool = True,
              participation: float = 0.10, delist_after: int | None = 20, haircut: float = 0.7,
-             eta: float = ETA, cash_rate: pd.Series | None = None) -> Result:
+             eta: float = ETA, cash_rate: pd.Series | None = None,
+             decide=None, book=None) -> Result:
     if fill not in ("vwap_next", "close"):
         raise ValueError(f"fill must be vwap_next or close, not {fill!r}")
+    if (targets is None) == (decide is None):
+        raise ValueError("pass either targets or decide")
     rows = rows.dropna(subset=["close"])
     sessions = sorted(rows["date"].unique())
     day_rows = {d: g.set_index("sid") for d, g in rows.groupby("date")}
-    tgt = {d: dict(zip(g["sid"], g["weight"])) for d, g in targets.groupby("date")}
+    tgt = {} if targets is None else {d: dict(zip(g["sid"], g["weight"])) for d, g in targets.groupby("date")}
     if bad := sorted(set(tgt) - set(day_rows)):
         raise ValueError(f"target dates that are not sessions: {[str(d.date()) for d in bad[:5]]}")
     evs = {} if events is None or not len(events) else {
@@ -98,6 +109,8 @@ def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame 
         if abs(shares[sid]) < 1e-9:
             del shares[sid]
         fills.append((d, sid, side, abs(q), px, val, c, why))
+        if book is not None:
+            book.trade(sid, q, px, d)
 
     for i, d in enumerate(sessions):
         today = day_rows[d]
@@ -106,6 +119,9 @@ def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame 
         for sid, f, div in evs.get(d, []):
             if sid in shares:
                 cash += shares[sid] * div
+                if book is not None:
+                    book.dividends += shares[sid] * div
+                    book.split(sid, f)
                 shares[sid] /= f
             if sid in pending:
                 pending[sid] /= f
@@ -152,7 +168,20 @@ def simulate(rows: pd.DataFrame, targets: pd.DataFrame, *, events: pd.DataFrame 
                 pending.pop(sid, None)
 
         value = cash + sum(q * last[s] for s, q in shares.items())
+        if book is not None:
+            if i == len(sessions) - 1:
+                for sid, q in shares.items():
+                    book.trade(sid, -q, last[sid], d)
+            value -= book.due()
+            if i == len(sessions) - 1 or fiscal_year(sessions[i + 1]) != fiscal_year(d):
+                cash -= book.settle(d)
         nav[d] = value
+        if decide is not None and i < len(sessions) - 1:         # an order from the last close never fills
+            w, out_of = decide(d, value, shares, last)
+            if w is not None:                                    # + 1e-6: a weight that means "keep" keeps every share
+                pending = {sid: math.floor(w.get(sid, 0.0) * value / last[sid] + 1e-6) if whole_shares
+                           else w.get(sid, 0.0) * value / last[sid] for sid in set(w) | set(shares)}
+            pending.update(dict.fromkeys(out_of, 0.0))
         if d in tgt:
             w = tgt[d]
             pending = {}
