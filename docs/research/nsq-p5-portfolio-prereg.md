@@ -1,6 +1,7 @@
 # nsequant P5: does the Stage 1 ranking make a portfolio worth holding?
 
-**Status: stopped by Harsha on 2026-12-24, before run B.** Agreed on 2026-12-23; run A, the stop check, passed the
+**Status: reopened by Harsha on 2026-12-25 to build run B as agreed** (stopped on 2026-12-24, before run B; see
+[Notes](#notes-made-after-the-agreement)). Agreed on 2026-12-23; run A, the stop check, passed the
 same day, but its best case already misses three of run B's marks (see [Results](#results)). Harsha settled the seven choices near the end the same day
 ("Agree to all seven"). Everything above Results was written before any run. P5 is open because the
 [second P4 attempt](nsq-p4-second-prereg.md) passed; the design is the
@@ -162,6 +163,35 @@ fourth read of the dev period.
   decision dates (4 September and 16 October 2015), so the bear brake had no Nifty 500 close. **Fix:** the last
   close before the gap is carried forward. Checked on index data alone: the brake is off on both dates, and against
   leaving the gaps out it differs in 1 of 439 weeks (28 December 2018). No rule or bar changed.
+
+- **2026-12-25, before any run B code or result: P5 is reopened.** Harsha reversed the 24 December decision and asked for
+  run B as agreed. It was made knowing run A's result and the table of missed marks below, and against the advice to
+  leave P5 stopped. No rule, limit or pass mark changes, the lockbox stays closed, and there is one run.
+- **2026-12-25, before any run B result: details the plan left open**, settled while writing the code:
+  - *Costs in the optimiser:* the statutory charges and brokerage of an order of 1.5% of NAV, as a fraction of its value,
+    plus half the spread; impact as in the simulator. Spread, volatility and traded value are the simulator's own
+    20-session figures, known at the decision's close.
+  - *Tax term:* a lot counts if it turns 12 months old within the next 28 calendar days (20 weekdays). The charge is spread
+    evenly over the holding, which keeps the problem convex.
+  - *Exposure held* is the invested share of NAV at the previous close; days with under 5% invested are left out.
+  - *Risk model:* the factors are estimated on the stocks scored that week; a held stock without a score gets its loadings by
+    regression on them. A session without a price counts as no move.
+  - *Locked stocks:* one at a lower lock, or with no price that day, keeps its weight. If that alone breaks a limit, the limit is
+    raised just enough to allow it.
+  - *Forced exits* are checked at every close, not only weekly. "Held but not scored" means no buying.
+  - *Rescaling* after small weights are dropped goes back up to the total before, in proportion, while each limit has room.
+    A change under 0.01% of NAV is not traded.
+  - *"Unclassified"* counts as a sector.
+  - *Tax ledger:* long-term means sold after the first anniversary of purchase. Losses are set off as the law allows (short-term
+    against both kinds, long-term against long-term only) before the exemption. Trading charges are not deducted, a
+    little against the strategy. A split, bonus, rights issue or demerger keeps the lots' total cost and purchase dates.
+    NAV is after the tax owed so far.
+  - *Doubled costs* means charges, spread and impact, in the simulator and in what the optimiser expects. That run and the
+    ₹5 crore run are made on the median path only.
+  - *DSR:* N and V[SR] count run B's own three trials, so N = 111.
+  - *Walk-forward:* retrained at the first decision of each month once 52 weekly dates have finished labels, so it starts about a
+    year later than the paths. It reads today's company figures, corrected for late filings on 24 December; the paths' scores
+    used the table before that.
 
 ## Results
 
