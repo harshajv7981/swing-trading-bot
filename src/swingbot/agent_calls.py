@@ -1,8 +1,8 @@
 """The large-cap TradingAgents test: its decision log, its forward score, and the API run.
 
 Two ways to make a call, both with this repo's data tools and TradingAgents' roles.
-The test's engine is the API from 2026-11-20; the skill's earlier calls stay in the
-log, and `score` lists them apart from the test (they are not in the pass bar).
+The test counts the skill's calls made by scripts/agents_weekly.sh, engine "plan"
+(`agents_trial.counted`); `score` lists all others apart (they are not in the pass bar).
 
 * Skill (no API key): the `trading-agents` skill (`.claude/skills/trading-agents/`)
   plays the roles inside Claude Code and hands the finished decision to `record`.
@@ -20,7 +20,7 @@ fixed in docs/research/trading-agents-prereg.md.
     swingbot-agent-calls record runs/trading-agents/today/INFY.json
     swingbot-agent-calls run                    # the watchlist, today (a Friday), through the API
     swingbot-agent-calls run INFY               # one stock (logged beside the test's calls)
-    swingbot-agent-calls score                  # the API test first, then the skill calls apart
+    swingbot-agent-calls score                  # the test first, then the other calls apart
     swingbot-agent-calls score --ticker INFY    # one stock's past calls (the Portfolio Manager's memory)
 """
 
@@ -39,7 +39,7 @@ import pandas as pd
 
 from .agent_checks import by_market, random_sign_p
 from .agent_checks import lines as check_lines
-from .agents_trial import KEY_ENV, MAX_USD, MODEL, call_cost
+from .agents_trial import KEY_ENV, MAX_USD, MODEL, STAMP_ENV, call_cost, counted
 from .models import IST
 
 LOG = Path("runs/trading-agents/decisions.jsonl")
@@ -464,7 +464,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "record":
         try:
-            d = record(json.loads(args.decision.read_text()), args.log)
+            decision = json.loads(args.decision.read_text())
+            # Only the scheduled job's stamp makes a call count, never what the file says.
+            stamp = os.environ.get(STAMP_ENV)
+            decision |= {"engine": "plan", "model": stamp} if stamp else {"engine": "skill"}
+            d = record(decision, args.log)
         except ValueError as e:
             print(f"refused: {e}", file=sys.stderr)
             return 2
@@ -478,13 +482,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.ticker:   # one stock's history, whichever engine made each call (the Portfolio Manager's memory)
         _print_scored(decisions)
         return 0
-    # The pre-registered test counts the API's calls only; the skill's earlier weeks stay as a record.
-    api = [d for d in decisions if engine_of(d) == "api"]
-    other = [d for d in decisions if engine_of(d) != "api"]
-    print("The test (API calls, the pass bar counts these):")
-    _print_scored(api) if api else print("  none yet")
+    test = [d for d in decisions if counted(engine_of(d), d["as_of"])]
+    other = [d for d in decisions if d not in test]
+    print("The test (the scheduled job's calls, the pass bar counts these):")
+    _print_scored(test) if test else print("  none yet")
     if other:
-        print("\nEarlier skill calls (a separate record, not part of the pass bar):")
+        print("\nOther calls (a separate record, not part of the pass bar):")
         _print_scored(other)
     return 0
 
@@ -504,7 +507,7 @@ def _print_scored(decisions: list[dict]) -> None:
         split = by_market((x["signed_alpha"], x["raw"] - x["alpha"]) for x in settled)
         print("\n".join(check_lines(p, split, "buy/sell calls", "Nifty 50")))
     engines = [engine_of(d) for d in decisions]
-    if "api" in engines:
+    if set(engines) != {"skill"}:
         print("Engines: " + ", ".join(f"{e} {engines.count(e)}" for e in sorted(set(engines))))
 
 

@@ -586,26 +586,26 @@ NSE-derived, so keep it, the ledger and the report off GitHub Actions.
 ## TradingAgents paper test: `swingbot-agents`
 
 A weekly forward test of [TradingAgents](https://github.com/TauricResearch/TradingAgents)
-on 20 fixed mid caps. Paper only, no orders. The decisions that count
-come from the full TradingAgents graph through the Anthropic API, on Claude Haiku 5.5
-(`swingbot-agents run`, estimated at $4–5 a month for both tests; not measured yet).
-The first week (6 Nov) was played by Claude Code through the `tradingagents-weekly`
-skill on the Claude plan; `score` keeps it as a separate record and the pass bar
-counts API weeks only. No API week has run yet: the first was planned for 20 Nov, and the
-first is now due on 1 Jan 2027, which moves the judgement to around April.
+on 20 fixed mid caps. Paper only, no orders. The decisions that count are made by
+Claude Code through the `tradingagents-weekly` skill, on Harsha's Claude plan, always on
+Claude Sonnet 5.6, from 1 Jan 2027; the judgement is due around April. The 6 Nov week
+(another model, no news), anything run by hand and anything from the API are kept as a
+separate record.
 
 `scripts/agents_weekly.sh` runs both tests on the Mac from the 21:00 nightly job, on Fridays
-(the large-cap one on the week's last session), and notifies if a stock gets no rating. It needs
-the key in `.env`, below.
+(the large-cap one on the week's last session), and notifies if a stock gets no rating; run it
+again before midnight to try only the missing ones. It signs in with the token from
+`claude setup-token`, kept in `~/.swingbot-claude.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`
+(it lasts a year), and never uses the API.
 Rules and pass bar: [docs/research/tradingagents-paper-test.md](research/tradingagents-paper-test.md).
 
 ```bash
 pip install -e '.[agents]'                         # TradingAgents and its data tools
 swingbot-agents pending                            # stocks still to decide
-swingbot-agents score --data data/raw/eod2_data/daily   # the API test; skill weeks in report-skill.md
+swingbot-agents score --data data/raw/eod2_data/daily   # the test; other ratings in report-skill.md
 ```
 
-To run it:
+The same test through the paid API, on Claude Haiku 5.5 (not counted, see the prereg):
 
 ```bash
 echo 'ANTHROPIC_API_KEY=sk-ant-...' >> .env    # git-ignored; read when the run starts
@@ -616,9 +616,6 @@ swingbot-agents cost
 
 * **Keep the key in `.env`, not in the shell.** With `ANTHROPIC_API_KEY`
   exported, `claude -p` bills that key instead of the Claude plan.
-* **The skill still works** as an alternative engine (ask Claude Code to "run this
-  week's tradingagents decisions": it runs `brief`, plays the roles and records 20
-  ratings), but its weeks are not part of the API test.
 * **The same rules as the skill.** `run` refuses a date more than 3 days old,
   a future date, and a date under 7 days after the last decisions. A stock that
   failed is tried again on the next run; one with a rating is never rerun.
@@ -636,16 +633,15 @@ Portfolio Manager), played with `swingbot-data`. It runs next to the mid-cap tes
 above, on Fridays. It is a forward paper test, fixed in
 [docs/research/trading-agents-prereg.md](research/trading-agents-prereg.md):
 ten Nifty 50 stocks every Friday after the close, scored on the next 5
-sessions against the Nifty 50. No orders. The calls that count
-come from the Anthropic API (next section); the 6 Nov calls, which Claude Code
-made through the `trading-agents` skill (`.claude/skills/trading-agents/`: ask it
-to "run trading agents on INFY" or "run the watchlist"), are kept as a separate
-record and are not part of the pass bar.
+sessions against the Nifty 50. No orders. The calls that count are made by
+`scripts/agents_weekly.sh` (above) through the `trading-agents` skill, from 1 Jan 2027.
+The 6 Nov calls, any you ask Claude Code for ("run trading agents on INFY") and any
+from the API are kept as a separate record and are not part of the pass bar.
 
 ```bash
 swingbot-agent-calls record runs/trading-agents/2026-11-06/INFY.json   # the skill does this; refuses past dates
-swingbot-agent-calls score                  # the API test first, then the skill calls apart
-swingbot-agent-calls score --ticker INFY    # one stock's past calls, both engines
+swingbot-agent-calls score                  # the test first, then the other calls apart
+swingbot-agent-calls score --ticker INFY    # one stock's past calls, however made
 ```
 
 The log is `runs/trading-agents/decisions.jsonl` (git-ignored).
@@ -655,8 +651,8 @@ The log is `runs/trading-agents/decisions.jsonl` (git-ignored).
 The skill's steps without Claude Code: the same `swingbot-data` reads and market
 mood, then one Claude Haiku 5.5 call per role, in TradingAgents' graph order,
 each role shown only what TradingAgents gives it. It writes the same decision
-file and records it itself, marked `engine: api` with its tokens and cost. This
-is the test's engine (see the change note in the prereg).
+file and records it itself, marked `engine: api` with its tokens and cost. Its
+calls are not counted in the test (see the change note in the prereg).
 
 ```bash
 pip install -e '.[api]'                        # the anthropic package (`.[agents]` brings it too)
@@ -681,8 +677,7 @@ swingbot-agent-calls run INFY                  # one stock (a Friday, like the r
   model calls a stock; the cost has not been measured yet.
 * **Differences from the skill:** each role is its own model call, so the
   debate is more independent than one model writing every role in one pass,
-  and the model is fixed (Haiku 5.5) instead of whatever the plan serves.
-  `score` counts the API's calls as the test and lists the skill's apart.
+  and it runs on Haiku 5.5, not Sonnet 5.6.
 
 ## NSE and US side by side: `swingbot-markets` and the Alpaca paper adapter
 

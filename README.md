@@ -39,7 +39,7 @@ A method with no usable past data, like the quality screen, skips the past-data 
 
 - **Every night:** downloads the day's NSE files and checks the data.
 - **Every month-end:** updates the paper portfolios and writes the stock list and report.
-- **Every week:** the AI analysts rate a fixed set of stocks, once an API key is added.
+- **Every week:** the AI analysts rate a fixed set of stocks, using my Claude plan (from 1 January 2027).
 
 ## Try it
 

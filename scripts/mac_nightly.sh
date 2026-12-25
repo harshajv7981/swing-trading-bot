@@ -53,7 +53,7 @@ elif [ $rc -ne 0 ]; then
 fi
 $V/swingbot-real check
 $V/python -m swingbot.reminders
-# Fridays (or the week's last session): the two TradingAgents paper tests on the Anthropic API; notifies by itself.
+# Fridays (or the week's last session): the two TradingAgents paper tests on Harsha's Claude plan; notifies by itself.
 sh scripts/agents_weekly.sh || true
 # What git ignores and can't be fetched again, copied to iCloud Drive.
 zsh scripts/backup_state.sh ||

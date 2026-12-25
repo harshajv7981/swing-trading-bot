@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCKED = {
     ".claude/skills/trading-agents/SKILL.md": "8b930c25fc266c45c204c9664af48f09d535c9fab53ca75c47ea51814e85ed9f",
     ".claude/skills/tradingagents-weekly/SKILL.md": "d40a215778cb22ea9971031afe627b92766338cb3bedbd7e1f9fe8d13d50a5e6",
-    "docs/research/trading-agents-prereg.md": "ad917cc431a62f2c22ef16859ea351e377bc2e197d49505a9de95a33cd3fb0cc",
-    "docs/research/tradingagents-paper-test.md": "0291bea70aa4ed4e77bc0a5f6ba9387fb93b55abbb9f41dbc45a2b6a510b9509",
+    "docs/research/trading-agents-prereg.md": "70c5ed64aeb4396baa7b23e8558ee536e4aad69c67350d1cf2358df685b8c811",
+    "docs/research/tradingagents-paper-test.md": "6b3e328cee7add7fc2fe126756737abfcf2cfec2aefa5e1b4a22286ab1fdf6e8",
 }
 
 

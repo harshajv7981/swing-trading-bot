@@ -1,5 +1,25 @@
 # TradingAgents paper test: rules fixed before the first run
 
+**Change on 2026-12-25, before any counted call was made:** the API engine never ran (no key was
+added), so no week has counted yet. Harsha chose to use their Claude plan instead of paying for the
+API, so the decisions move back to the `tradingagents-weekly` skill, and the test starts on that engine.
+
+- **What counts:** ratings made by the scheduled job (`scripts/agents_weekly.sh`) from Friday
+  2027-01-01, always on `claude-sonnet-5-6`. The job stamps the model on each rating, and `score` counts
+  only those. A rating made by hand, on another model, or through the API is logged and reported apart.
+- **13 scored weeks from 2027-01-01**, so the judgement falls around early April 2027.
+- **No fallback.** The job never uses the API. A stock the plan's usage limit, an expired sign-in or a
+  data gap leaves without a rating that Friday is a missed call, not a Hold.
+- **The 6 Nov week stays a separate record:** another model (`claude-opus-5-5`), with no company news.
+- **Weaker than the API engine:** one session plays every role, so the debate is less independent.
+  The script fetches the data and briefs first; the session reads them, writes every role's notes to
+  `runs/agents-trial/notes/<date>/<SYMBOL>.md`, then records.
+- **Unchanged:** the 20 stocks, the roles, the rating scale, the hold window, the 0.20% a side cost, the
+  comparisons, the pass bar and the 7-day spacing. If the plan stops serving this model, that is a new
+  change note and a restart, not a quiet swap.
+
+The 2026-11-13 note below is superseded where it says the API's weeks count.
+
 **Change on 2026-11-13, before any call was scored:** the decisions move from the
 `tradingagents-weekly` skill to the real TradingAgents graph on the Anthropic API
 (`swingbot-agents run`, `claude-haiku-5-5`), and the test restarts on that engine.
