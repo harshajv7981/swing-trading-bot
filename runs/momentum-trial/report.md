@@ -5,7 +5,7 @@ Started 2026-10-30 with Rs 1,000,000. Rule: docs/research/momentum-paper-trial.m
 | Month-end | Paper value | Month | Since start | Mid-cap EW since start | Nifty Midcap 150 since start | Nifty Midcap150 Momentum 50 since start | Gold ETF (GOLDBEES) since start | 70/30 with gold since start | Turnover | Costs |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-10-30 | Rs 1,000,000 | +0.0% | +0.0% | -0.2% | +0.0% | +0.0% | +0.0% | -0.0% | 49% | Rs 1,978 |
-| 2026-11-30 | Rs 1,039,510 | +4.0% | +4.0% | +8.3% | n/a | n/a | -11.1% | -0.6% | 36% | Rs 1,499 |
+| 2026-11-30 | Rs 1,039,510 | +4.0% | +4.0% | +8.3% | +11.9% | +13.5% | -11.1% | -0.6% | 36% | Rs 1,499 |
 
 Worst fall from a peak so far: 0.0%.
 
@@ -16,7 +16,7 @@ Positive is a cost per rupee traded, on top of the 0.20% a side already charged.
 | Month-end | Next open | Next typical price | Traded |
 |---|---|---|---|
 | 2026-10-30 | -0.26% | +0.30% | Rs 988,842 |
-| 2026-11-30 | pending | pending | |
+| 2026-11-30 | -0.04% | +1.02% | Rs 749,372 |
 
 ## Holdings from 2026-11-30 (20 stocks, cash Rs 13,087)
 
