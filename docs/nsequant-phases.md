@@ -5,7 +5,7 @@ The working plan for the rebuild. The full spec, with the reasons and the equati
 This file says where each phase stands and what to do next, so any session can pick up the work.
 Update it whenever a phase moves.
 
-Last updated: 22 Dec 2026.
+Last updated: 25 Dec 2026.
 
 ## Where the work can happen
 
@@ -54,8 +54,9 @@ real-data run as a command for the Mac, written in the PR description.
   - `tri_nifty_midcap150_momentum_50`: the benchmark TRI from `indices.parquet`.
 - **Pre-registered** 13 Dec 2026 in [research/m6-survivorship-free-prereg.md](research/m6-survivorship-free-prereg.md):
   Dec 2021 – Nov 2026, pass if `m6` beats the Momentum 50 TRI (mean monthly difference > 0, t ≥ 1.5).
-- **Next:** run the command under "Commands" on the Mac, and record the result in
-  the trials ledger whichever way it comes out.
+- **Run on the Mac, 15 Dec 2026** (run_id `3735fc257566058d`): **fails**. `m6` beat the TRI by 0.45% a month,
+  but t = 0.79 against the bar of 1.5. The real-money plan for M6 and G30 is dropped; see
+  [the prereg's results](research/m6-survivorship-free-prereg.md#results).
 
 ### 2. P3 labels (`src/nsequant/labels/`): built
 
