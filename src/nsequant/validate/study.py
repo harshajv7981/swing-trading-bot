@@ -19,8 +19,8 @@ What it does, in order:
    the training rows to get out-of-sample scores to learn from, then the meta-labeler is fitted and
    sizes the test candidates.
 5. **Net Sharpe per path**, with and without Stage 2, from the daily simulator (T+1 VWAP, NSE
-   costs, slippage, circuit locks). shortcut: the P5 optimiser does not exist yet, so the
-   portfolio is the pre-registered placeholder: each week the top `top` names by Stage 1 score at
+   costs, slippage, circuit locks). The portfolio is the pre-registered placeholder, not P5's
+   optimiser (that is portfolio_study.py): each week the top `top` names by Stage 1 score at
    equal weight, or with Stage 2 the top `top` by α among the candidates with a bet size, weighted
    by bet size.
 6. The gate, the outputs, and one registry row per configuration evaluated (Stage 1, Stage 2).

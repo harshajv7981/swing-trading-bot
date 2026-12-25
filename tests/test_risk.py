@@ -72,6 +72,7 @@ def test_last_session_of_the_week():
     cal = NSECalendar.load("config/nse_holidays.toml")
     due = [d for d in (date(2026, 12, 14) + timedelta(days=i) for i in range(21)) if cal.is_last_of_week(d)]
     assert [str(d) for d in due] == ["2026-12-18", "2026-12-24", "2027-01-01"]        # 25 Dec is a holiday
+    assert cal.is_last_of_week(date(2027, 3, 25)) and not cal.is_session(date(2027, 3, 26))                  # Good Friday
 
 
 def test_calendar_skips_weekends_and_holidays():
@@ -80,7 +81,7 @@ def test_calendar_skips_weekends_and_holidays():
     # Mon 9 Nov -> Thu 12 Nov: Tue is a holiday, so Wed and Thu count.
     assert cal.sessions_between(date(2026, 11, 9), date(2026, 11, 12)) == 2
     assert cal.sessions_between(date(2026, 11, 13), date(2026, 11, 16)) == 1  # Fri -> Mon
-    assert cal.unknown_years(date(2026, 12, 30), date(2027, 1, 5)) == [2027]
+    assert cal.unknown_years(date(2027, 12, 30), date(2028, 1, 5)) == [2028]
 
 
 # --- exit plans -----------------------------------------------------------------
