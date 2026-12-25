@@ -53,5 +53,7 @@ elif [ $rc -ne 0 ]; then
 fi
 $V/swingbot-real check
 $V/python -m swingbot.reminders
+# Fridays (or the week's last session): the two TradingAgents paper tests on the Anthropic API; notifies by itself.
+sh scripts/agents_weekly.sh || true
 # Last month's company results, their figures and today's sector lists, once a month; last, because it can take an hour.
 sh scripts/monthly_filings.sh

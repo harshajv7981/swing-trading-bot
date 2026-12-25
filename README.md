@@ -55,7 +55,7 @@ counted, so a lucky result can't hide among many tries. See the
 
 | Repo | What we did with it | Result |
 |---|---|---|
-| [TradingAgents](https://github.com/TauricResearch/TradingAgents) | Copied its data-layer design; runs two forward paper tests | Running: mid-cap verdict around Feb 2027, large-cap in Jun 2027 |
+| [TradingAgents](https://github.com/TauricResearch/TradingAgents) | Copied its data-layer design; runs two forward paper tests | Restarting: no counted calls yet; the first are due 1 Jan 2027, mid-cap verdict around Apr 2027, large-cap in Jun 2027 |
 | [Kronos](https://github.com/shiyu-coder/Kronos) | Tested as a price forecaster | Failed: -16.9% against M6's +22.9% |
 | [Chronos](https://github.com/amazon-science/chronos-forecasting) | Considered as a forecaster | Dropped before testing |
 | [Qlib](https://github.com/microsoft/qlib) | Used its Alpha158 feature list as a checklist | Ideas only |
@@ -722,12 +722,17 @@ NSE-derived, so keep it, the ledger and the report off GitHub Actions.
 ## TradingAgents paper test: `swingbot-agents`
 
 A weekly forward test of [TradingAgents](https://github.com/TauricResearch/TradingAgents)
-on 20 fixed mid caps. Paper only, no orders. From Friday 20 Nov 2026 the decisions
+on 20 fixed mid caps. Paper only, no orders. The decisions that count
 come from the full TradingAgents graph through the Anthropic API, on Claude Haiku 5.5
 (`swingbot-agents run`, estimated at $4–5 a month for both tests; not measured yet).
 The first week (6 Nov) was played by Claude Code through the `tradingagents-weekly`
 skill on the Claude plan; `score` keeps it as a separate record and the pass bar
-counts API weeks only.
+counts API weeks only. No API week has run yet: the first was planned for 20 Nov, and the
+first is now due on 1 Jan 2027, which moves the judgement to around April.
+
+`scripts/agents_weekly.sh` runs both tests on the Mac from the 21:00 nightly job, on Fridays
+(the large-cap one on the week's last session), and notifies if a stock gets no rating. It needs
+the key in `.env`, below.
 Rules and pass bar: [docs/research/tradingagents-paper-test.md](docs/research/tradingagents-paper-test.md).
 
 ```bash
@@ -746,8 +751,7 @@ swingbot-agents cost
 ```
 
 * **Keep the key in `.env`, not in the shell.** With `ANTHROPIC_API_KEY`
-  exported, `claude -p` (which `weekly.sh` uses for the skills) bills that key
-  instead of the Claude plan.
+  exported, `claude -p` bills that key instead of the Claude plan.
 * **The skill still works** as an alternative engine (ask Claude Code to "run this
   week's tradingagents decisions": it runs `brief`, plays the roles and records 20
   ratings), but its weeks are not part of the API test.
@@ -768,7 +772,7 @@ Portfolio Manager), played with `swingbot-data`. It runs next to the mid-cap tes
 above, on Fridays. It is a forward paper test, fixed in
 [docs/research/trading-agents-prereg.md](docs/research/trading-agents-prereg.md):
 ten Nifty 50 stocks every Friday after the close, scored on the next 5
-sessions against the Nifty 50. No orders. From Friday 20 Nov 2026 the calls
+sessions against the Nifty 50. No orders. The calls that count
 come from the Anthropic API (next section); the 6 Nov calls, which Claude Code
 made through the `trading-agents` skill (`.claude/skills/trading-agents/`: ask it
 to "run trading agents on INFY" or "run the watchlist"), are kept as a separate
@@ -788,7 +792,7 @@ The skill's steps without Claude Code: the same `swingbot-data` reads and market
 mood, then one Claude Haiku 5.5 call per role, in TradingAgents' graph order,
 each role shown only what TradingAgents gives it. It writes the same decision
 file and records it itself, marked `engine: api` with its tokens and cost. This
-is the test's engine from 20 Nov 2026 (see the change note in the prereg).
+is the test's engine (see the change note in the prereg).
 
 ```bash
 pip install -e '.[api]'                        # the anthropic package (`.[agents]` brings it too)
