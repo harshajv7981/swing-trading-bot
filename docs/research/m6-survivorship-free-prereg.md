@@ -90,6 +90,10 @@ The paper trial carries on to October 2027 as a test of the process.
 | `legacy_m6` (eod2_data) | 24.2% | -25.4% |
 | Momentum 50 TRI | 15.0% | -24.1% |
 
+Note, 25 Dec 2026: the index series in this run ends on 30 Oct 2026, so its row and every monthly difference
+and t value here cover 59 months, not 60. Over the same 59 months `m6` made 19.7% a year against the index's
+15.0%. The verdict does not change.
+
 `m6` volatility 25.2%; 1,765 fills, ₹1.63L in costs, final NAV ₹25.28L from ₹10L.
 
 For information (not judged):
