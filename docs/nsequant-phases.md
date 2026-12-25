@@ -35,8 +35,8 @@ real-data run as a command for the Mac, written in the PR description.
 | P2 Simulator and baseline | Universe filter, NSE cost model, daily T+1 VWAP simulator, M6 and the null composite | **Built** (PR #127); fee check done (PR #135); M6 runner `nsq backtest m6` built | Golden test passed; cost model matches a Groww contract note. Survivorship-free M6 run 15 Dec 2026: **fails** its bar against the Momentum 50 TRI (t 0.79) |
 | P3 Features and labels | `labels/`, `features/` (7 themes), feature registry | **Built** (PR #147, later themes in section 5): labels, 7 themes (events in part), registry, invariance test. Invariance 100% on synthetic and real data (PR #149). Dev IC table run 20 Dec: **misses its gate**, 2 of 4 themes with t > 2 (momentum, reversal). Rerun 23 Dec with the sector map, events and fundamentals (section 5): **passes**, 3 of 6 (momentum, reversal, events) | As-of invariance 100%; ≥ 3 themes with dev rank IC t > 2; no feature with dev IC above 0.15 |
 | P4 Models and CPCV | Stage 1 ranker, Stage 2 meta-labeler, ensemble, monitor, CPCV harness, registry, stats | **Built** (PR #148); prereg [agreed 15 Dec](research/nsq-p4-models-prereg.md). Run 21–22 Dec: **fails** gates 2 and 4. Stage 1 IC 0.030, but IC-IR 0.19, and it beats the null composite on 0 of 9 paths. Stage 2 dropped. [Second attempt](research/nsq-p4-second-prereg.md) 23 Dec, Stage 1 only: **passes** all its gates (IC 0.045, IC-IR 0.35, beats both nulls on 8 of 9 paths), by a small margin (section 5) | Permuted IC within ±2 s.e. of 0; Stage 1 OOS rank IC ≥ 0.03 and IC-IR ≥ 0.25 (weekly); IC > 0 in ≥ 8 of 9 paths; beats the null in ≥ 7 of 9; Stage 2 kept only if median path net Sharpe +0.1 |
-| P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | **Stopped** 24 Dec by Harsha, full portfolio not built. [Prereg](research/nsq-p5-portfolio-prereg.md) agreed 23 Dec. Stop check passed that day (9 of 9 paths), but its cost-free returns already miss the full portfolio's DSR and SPA marks | See blueprint §5 |
-| P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Does not start: P5 stopped, lockbox closed | See blueprint §5 |
+| P5 Portfolio and risk | Factor risk model, optimiser, vol target, bear brake, tax lots, rounding, trade sheet | **Fails**, 25 Dec. [Prereg](research/nsq-p5-portfolio-prereg.md) agreed 23 Dec; stop check passed that day (9 of 9 paths). Stopped 24 Dec, reopened 25 Dec by Harsha to build the full portfolio as agreed: after costs and tax it meets 2 of 8 marks (median Sharpe 0.64 against the index's 0.95, above it on 0 of 9 paths) | See blueprint §5 |
+| P6 Lockbox and shadow | Pre-registration, one lockbox run (2024-01 → 2026-11), 26 weekly shadow trade sheets, legacy removed | Does not start: P5 failed, lockbox closed | See blueprint §5 |
 
 ## Next steps, in order
 
@@ -204,16 +204,20 @@ The first P4 run failed. A second needs new inputs, a new prereg and its own reg
    four gates. The lead over the price-only null is within noise (0.002 of IC, t 0.5), and from 2019 on
    Stage 1 trails it. Fundamentals show no signal of their own. Full tables in the prereg.
 
-The dev period (2015-07 → 2023-12) has now been read three times: P3, P4 and the second attempt.
-The registry counts them (N = 107), which is how the DSR pays for it.
+The dev period (2015-07 → 2023-12) has now been read four times: P3, P4, the second attempt and P5.
+The registry counts them (N = 111), which is how the DSR pays for it.
 
 ### 6. P5 onward
 
-**Stopped 24 Dec 2026** ([P5 prereg](research/nsq-p5-portfolio-prereg.md)). Stage 1's top 20 beats the Momentum 50
-index's Sharpe before costs and tax, but at about the same return, which leaves nothing to pay them with. The trade
-sheet gives the benchmark allocation, blueprint §5's fail branch. Nothing is reworked on 2015–2023 and the lockbox
-(2024-01 → 2026-11) stays closed. A new attempt needs data collected forward from its own prereg; every model
-configuration is still a registry trial.
+**P5 failed on 25 Dec 2026** ([results](research/nsq-p5-portfolio-prereg.md#results)). With costs and tax, the full portfolio makes
+14.5% a year on the median path against the Momentum 50 index's 23.5%, with a Sharpe of 0.64 against 0.95. Tax on holdings of
+about two months is the largest cost. The trade sheet gives the benchmark allocation, blueprint §5's fail branch.
+Nothing is reworked on 2015–2023 and the lockbox (2024-01 → 2026-11) stays closed. A new attempt needs data collected
+forward from its own prereg; every model configuration is still a registry trial.
+
+Built for it, tested on synthetic data and reusable: `portfolio/risk.py` (factor risk model), `portfolio/optimise.py` (weekly
+optimiser), `portfolio/tax.py` (lot-level tax), `portfolio/weekly.py` (the decision), hooks in `sim.simulate` for a portfolio that
+depends on its own past, and `validate/portfolio_study.py` (the study and its marks). The trade sheet itself is not built.
 
 ## Open items outside the code
 
@@ -239,4 +243,8 @@ configuration is still a registry trial.
 brew install libomp && .venv/bin/pip install -e .
 .venv/bin/python -m nsequant.validate.study data/bronze --ledger data/raw/ca_ledger.csv --start 2015-07-01 --end 2023-12-31 \
     --out runs/p4_cpcv --registry runs/registry.csv
+# P5 run B (done 25 Dec 2026; the same configuration is not a new trial, a changed one is)
+.venv/bin/python -m nsequant.validate.portfolio_study data/bronze --ledger data/raw/ca_ledger.csv --sectors data/raw/sector_map.csv \
+    --filings data/bronze/filings.parquet --fundamentals data/bronze/fundamentals.parquet --scores runs/p4_second \
+    --factors data/raw/indices/iima_4f_monthly_sba.csv --out runs/p5_run_b --registry runs/registry.csv
 ```
