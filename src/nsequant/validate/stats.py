@@ -59,6 +59,19 @@ def nw_se(x, lags: int = 4) -> float:
     return float(np.sqrt(s / n)) if s > 0 else float("nan")
 
 
+def nw_ols(y: np.ndarray, x: np.ndarray, lags: int) -> tuple[np.ndarray, np.ndarray]:
+    """OLS of y on a constant and the columns of x: (coefficients, Newey–West t values), constant first."""
+    x = np.column_stack([np.ones(len(y)), x])
+    inv = np.linalg.inv(x.T @ x)
+    b = inv @ x.T @ y
+    u = x * (y - x @ b)[:, None]
+    s = u.T @ u
+    for k in range(1, lags + 1):
+        g = u[k:].T @ u[:-k]
+        s += (1 - k / (lags + 1)) * (g + g.T)
+    return b, b / np.sqrt(np.diag(inv @ s @ inv))
+
+
 def ic_summary(ic: pd.Series, lags: int = 4) -> dict:
     ic = ic.dropna()
     sd = ic.std()

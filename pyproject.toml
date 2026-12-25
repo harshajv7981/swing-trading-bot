@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "NSE swing trading toolkit: risk rules, paper broker, Dhan sandbox adapter, the mid-cap momentum paper trial, and the US/Alpaca paper adapter."
 readme = "README.md"
 requires-python = ">=3.11"
-# pyarrow: nsequant's Parquet store; lightgbm: nsequant's Stage 1 ranker and Stage 2 classifier
-dependencies = ["pandas>=2.0", "numpy>=1.24", "pyarrow>=15", "lightgbm>=4"]
+# pyarrow: nsequant's Parquet store; lightgbm: nsequant's Stage 1 ranker and Stage 2 classifier; cvxpy: its portfolio optimiser
+dependencies = ["pandas>=2.0", "numpy>=1.24", "pyarrow>=15", "lightgbm>=4", "cvxpy>=1.6"]
 
 [project.optional-dependencies]
 data = ["yfinance>=0.2"]
