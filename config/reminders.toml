@@ -10,8 +10,8 @@ date = 2027-01-04
 text = "Choose the momentum fund (TER, tracking error, size) and shortlist fee-only SEBI advisers who charge a percent of assets."
 
 [[reminder]]
-date = 2027-02-05
-text = "Mid-cap TradingAgents test: 13 scored weeks are due. Judge it and stop it if it fails."
+date = 2027-04-09
+text = "Mid-cap TradingAgents test: 13 scored API weeks are due if the first ran on 1 Jan. Judge it and stop it if it fails."
 
 [[reminder]]
 date = 2027-05-10

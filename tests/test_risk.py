@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pytest
@@ -66,6 +66,12 @@ def test_config_refuses_unknown_settings(tmp_path):
     p.write_text("[per_trade]\nrisk_pc = 1.0\n")
     with pytest.raises(ValueError, match="risk_pc"):
         RiskConfig.load(p)
+
+
+def test_last_session_of_the_week():
+    cal = NSECalendar.load("config/nse_holidays.toml")
+    due = [d for d in (date(2026, 12, 14) + timedelta(days=i) for i in range(21)) if cal.is_last_of_week(d)]
+    assert [str(d) for d in due] == ["2026-12-18", "2026-12-24", "2027-01-01"]        # 25 Dec is a holiday
 
 
 def test_calendar_skips_weekends_and_holidays():

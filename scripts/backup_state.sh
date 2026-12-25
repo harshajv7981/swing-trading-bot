@@ -10,7 +10,7 @@
 #
 # <dest>/latest is a mirror that never deletes. A file that changed or was removed here keeps its
 # older copy in <dest>/changed/<date>/, so a bad overwrite is not copied over the only good one.
-# Weekly runs it at the end of runs/agents-trial/weekly.sh; run it by hand after `swingbot-momentum update`.
+# Weekly runs it at the end of scripts/agents_weekly.sh; run it by hand after `swingbot-momentum update`.
 set -eu
 REPO=${0:A:h:h}
 DEST=${SWINGBOT_BACKUP_DIR:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/swingbot-backup}

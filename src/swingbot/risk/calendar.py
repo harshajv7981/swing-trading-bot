@@ -43,6 +43,10 @@ class NSECalendar:
             day += timedelta(days=1)
         return day
 
+    def is_last_of_week(self, day: date) -> bool:
+        """`day` is a session and the next one falls in another week."""
+        return self.is_session(day) and self.next_session(day + timedelta(days=1)) > day + timedelta(days=6 - day.weekday())
+
     def add_sessions(self, start: date, n: int) -> date:
         """The `n`th session after `start` (`start` itself when n is 0)."""
         day = start
