@@ -1,21 +1,25 @@
 #!/bin/zsh
-# Copy the forward-test records that git ignores (and so exist once, on this Mac) to iCloud Drive.
+# Copy the forward-test records that git ignores (and so exist once) to a second folder on this Mac.
 #
-#   scripts/backup_state.sh              # to ~/Library/Mobile Documents/com~apple~CloudDocs/swingbot-backup
+#   scripts/backup_state.sh              # to ~/swingbot-backup
 #   SWINGBOT_BACKUP_DIR=/some/dir scripts/backup_state.sh
+#
+# Not iCloud Drive: macOS refuses it to scheduled jobs ("Operation not permitted", 2026-12-25). This copy
+# saves a deleted or overwritten file, not a lost Mac or a dead disk. For a copy off the Mac, run by hand:
+#   SWINGBOT_BACKUP_DIR="$HOME/Library/Mobile Documents/com~apple~CloudDocs/swingbot-backup" zsh scripts/backup_state.sh
 #
 # What: data/state (M6 and paper ledgers, agent calls, Dhan books), runs (every study's results and the
 # trial registry; not kronos and weekly-rules, 250 MB of old outputs), and the inputs made or exported by
 # hand: corporate-action exports, index files, the ledger and the sector map. About 45 MB. Not the NSE and
 # eod2 downloads (2.5 GB, can be fetched again), nor alpaca_raw.jsonl (account details; the US trial
-# keeps its state on the us-trial-state branch). Nothing is published: iCloud Drive is private.
+# keeps its state on the us-trial-state branch). Nothing is published.
 #
 # <dest>/latest is a mirror that never deletes. A file that changed or was removed here keeps its
 # older copy in <dest>/changed/<date>/, so a bad overwrite is not copied over the only good one.
 # The Mac's nightly job runs it (scripts/mac_nightly.sh).
 set -eu
 REPO=${0:A:h:h}
-DEST=${SWINGBOT_BACKUP_DIR:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/swingbot-backup}
+DEST=${SWINGBOT_BACKUP_DIR:-$HOME/swingbot-backup}
 [[ -d ${DEST:h} ]] || { echo "backup: ${DEST:h} does not exist; set SWINGBOT_BACKUP_DIR" >&2; exit 1; }
 cd "$REPO"
 today=$(date +%F)
