@@ -85,5 +85,14 @@ settles would be a new pre-registration, counted in the ledger.
   needed, written before any challenger month settled: G30 is scored from the
   gold ledger the trial already keeps, and mid-cap equal weight pays 0.20% to buy
   its first list, as every method does and as the trial's own report has it.
-- Before October 2027: the brief's stock list is always M6's. If another method
-  wins, the brief must show that method's list instead.
+- Built 2026-12-26: from the October 2027 booking the brief lists the winner's
+  stocks, or says "index fund" if no method qualified. The rule above is
+  unchanged. How the brief applies it, also written before any challenger month
+  settled:
+  - The October 2027 winner stays the method in later months.
+  - BUY / HOLD / SELL and sizes show only while the winner meets the paper
+    gate's four conditions on its own record. For M6 that is its paper account,
+    as before.
+  - A method rejected before October 2027 can't win. Approving one doesn't end
+    its record or its lists (until this change it did).
+  - A winner with no list that month gets no list, never another method's.
