@@ -119,6 +119,11 @@ class Skills:
                 rec["history"].append(f"{e['at_utc']} {e['status']} by {e['by']}: {e['why']}")
         return out
 
+    def racing(self, market: str) -> dict[str, dict]:
+        """The methods run beside the trial's rule: in shadow, or approved, which must not end their record."""
+        return {k: v for k, v in self.all(market).items()
+                if v["status"] in ("shadow", "approved") and k != f"{BASELINE[market][0]}@v1"}
+
     def approved(self, market: str, name: str) -> str | None:
         return next((k for k, v in self.all(market).items() if v["name"] == name and v["status"] == "approved"), None)
 
@@ -207,7 +212,7 @@ class Skills:
 
     def record_shadow(self, market: str, key: str, month: str, ret: float, current: float) -> None:
         rec = self.all(market)[key]
-        if rec["status"] != "shadow":
+        if rec["status"] not in ("shadow", "approved"):
             raise SkillRefused(f"{key} is {rec['status']}, not in shadow")
         if month not in rec["shadow"]:
             self._append(market, {"kind": "skill_shadow_month", "skill": key, "month": month, "ret": ret,
@@ -301,7 +306,7 @@ def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict
     from ..momentum import select
     from ..us_momentum import rank
 
-    in_shadow = {k: v for k, v in skills.all("nse").items() if v["status"] == "shadow"}
+    in_shadow = skills.racing("nse")
     by_price = {k: v for k, v in in_shadow.items() if v["params"].get("kind", "momentum") == "momentum"}
     m = nse_month_ends(px)
     asof = pd.Timestamp(month["date"])

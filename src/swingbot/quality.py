@@ -7,13 +7,15 @@ month-end it takes Yahoo's figures for that month's mid-cap bucket once, saves t
 the time they were taken (`<state>/markets/nse/fundamentals/YYYY-MM.json`), and adds the
 pick of every quality skill in shadow to the month's shadow lists. The next booking
 settles them like any shadow pick. Only figures taken within FRESH_DAYS of the month-end
-are used; a month without them has no Q20 list.
+are used; a month without them has no Q20 list. The adviser brief is written at the
+booking, before this list exists, so it is written again here.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -54,8 +56,7 @@ def _shadow_day(rec: dict) -> str:
 
 def run(ledger_path: Path = LEDGER, today: date | None = None, fetch=yahoo) -> str:
     state = Path(ledger_path).parent
-    quality = {k: v for k, v in Skills(state).all("nse").items()
-               if v["status"] == "shadow" and v["params"].get("kind") == "quality"}
+    quality = {k: v for k, v in Skills(state).racing("nse").items() if v["params"].get("kind") == "quality"}
     if not quality or not Path(ledger_path).exists():
         return "quality: no quality skill in shadow"
     ledger = json.loads(Path(ledger_path).read_text())
@@ -84,7 +85,20 @@ def run(ledger_path: Path = LEDGER, today: date | None = None, fetch=yahoo) -> s
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m swingbot.quality", description=__doc__.split("\n\n")[0])
     ap.add_argument("--ledger", type=Path, default=LEDGER)
-    print(run(ap.parse_args(argv).ledger))
+    ap.add_argument("--data", type=Path, default=Path("data/raw/eod2_data/daily"))
+    ap.add_argument("--bhavcopy", type=Path, default=Path("data/raw/bhavcopy"))
+    ap.add_argument("--out", type=Path, default=Path("runs/momentum-trial"))
+    args = ap.parse_args(argv)
+    said = run(args.ledger)
+    print(said)
+    if " picked " in said:
+        from . import adviser_brief, momentum
+        from .bhavcopy import read_dir
+        try:
+            print(f"rewrote {adviser_brief.write(args.data, None, args.ledger, args.out, read_dir(args.bhavcopy))}")
+        except Exception as e:  # noqa: BLE001 - the list is saved; only the brief lacks it
+            print(f"adviser brief not rewritten: {e!r}", file=sys.stderr)
+            momentum.notify("The adviser brief lacks the quality list: see ~/Library/Logs/swingbot/momentum.log")
     return 0
 
 
