@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .momentum import LEDGER, LOOKBACK, load, select
+from .momentum import COST_SIDE, LEDGER, LOOKBACK, gold_mix, load, select
 from .risk.portfolio import load_sectors
 from .technicals import _wilder, true_range
 
@@ -193,6 +193,8 @@ def brief(ledger: dict, px: pd.DataFrame, val: pd.DataFrame, month: dict, sector
                       "re-rank. Stops of 2x and 3x ATR were tested on M6 over Nov 2021 - Oct 2026 and failed: they cut the "
                       "after-tax return by 11-13 points a year and did not make the worst fall shallower "
                       "(docs/research/m6-stop-loss-prereg.md)."]
+    if state_root is not None:
+        lines += ["", "## Every method in the race", "", *race(ledger, px, month, state_root)]
     lines += [
         "",
         "## How the list is made",
@@ -219,6 +221,68 @@ def brief(ledger: dict, px: pd.DataFrame, val: pd.DataFrame, month: dict, sector
     return "\n".join(lines)
 
 
+def race(ledger: dict, px: pd.DataFrame, month: dict, state_root: Path) -> list[str]:
+    """Every entrant's forward record up to `month`, side by side (docs/research/oct-2027-race-prereg.md)."""
+    from .markets.skills import Skills, describe, list_return, nse_month_ends
+
+    months = [m for m in ledger["months"] if m["date"] <= month["date"]]
+    days = [pd.Timestamp(m["date"]) for m in months]
+    settles = {m["date"][:7]: i for i, m in enumerate(months[:-1], 1)}  # a list's month -> where it settles
+    me = nse_month_ends(px[px.index <= days[-1]])
+    mix = gold_mix({**ledger, "months": months})
+    # Each method's return in every month it settled, keyed by that month's place in the ledger.
+    records = {
+        "M6, the trial's rule": {i: list_return(me, days[i - 1], days[i], months[i - 1]["picks"],
+                                                months[i - 2]["picks"] if i > 1 else None)
+                                 for i in range(1, len(months))},
+        "G30, 70% M6 and 30% gold": {i: mix[i] / (mix[i - 1] if i > 1 else 1.0) - 1
+                                     for i in range(1, len(months)) if mix[i] is not None},
+    }
+    for k, v in sorted(Skills(state_root).all("nse").items()):
+        if k != TRIAL_SKILL and (v["shadow"] or v["status"] == "shadow"):
+            records[f"`{k}` ({v['status']}), {describe(v['params'])}"] = {
+                settles[mo]: x["ret"] for mo, x in v["shadow"].items() if mo in settles}
+
+    out = [f"{len(records)} methods run side by side on paper. After the October 2027 booking, a rule fixed on "
+           "2026-12-03 picks one: of those that meet every condition, the one furthest ahead of the "
+           f"{FUND} index per month. If none does, the index fund wins.", "",
+           "| Method | Months | Return after costs | Mid-cap EW, same months | Index, same months | "
+           "Ahead of the index, per month | Meets the conditions? |", "|---|---|---|---|---|---|---|"]
+    for name, rets in records.items():
+        out.append(f"| {name} | {len(rets)} | " + " | ".join(_race_cells(months, rets)) + " |")
+    return out + [
+        "",
+        f"The conditions: at least {GATE_MONTHS} months, up after costs, and ahead of both mid-cap equal weight and the "
+        "index over the method's own months. Picks changed by hand also rule a method out; this table can't see that.",
+        "",
+        "The stock list above is M6's, whichever method leads. M6 is scored here on its list alone, like the "
+        "others, so it can differ a little from the paper account. A winner picked from several looks better "
+        "than it is.",
+    ]
+
+
+def _race_cells(months: list[dict], rets: dict[int, float]) -> list[str]:
+    """Return, EW, index, lead per month and verdict for one method's settled months."""
+    few = [f"{len(rets)} of {GATE_MONTHS} months"] if len(rets) < GATE_MONTHS else []
+    if not rets:
+        return ["–"] * 4 + ["not yet: " + few[0]]
+    total = math.prod(1 + r for r in rets.values()) - 1
+    # EW pays to buy its first list too, as every method does and as the trial's own EW figure does.
+    ew = math.prod(months[i]["ew"]["level"] / months[i - 1]["ew"]["level"] for i in rets) * (1 - COST_SIDE) - 1
+    closes = {i: (months[i - 1]["indexes"].get(FUND), months[i]["indexes"].get(FUND)) for i in rets}
+    index = {i: b / a - 1 for i, (a, b) in closes.items() if a and b}
+    whole = len(index) == len(rets)
+    fund = math.prod(1 + r for r in index.values()) - 1
+    why = few + (["not up after costs"] if total <= 0 else []) + (["behind mid-cap EW"] if total <= ew else [])
+    if not whole:
+        why.append("no index figure for some months")
+    elif total <= fund:
+        why.append("behind the index")
+    lead = sum(rets[i] - index[i] for i in index) / len(rets)
+    return [f"{total:+.1%}", f"{ew:+.1%}", f"{fund:+.1%}" if whole else "n/a", f"{lead:+.1%}" if whole else "n/a",
+            "not yet: " + "; ".join(why) if why else "yes, so far"]
+
+
 TRIAL_SKILL = "nse-momentum@v1"  # the rule the running paper trial books; changing it needs a new pre-registration
 
 
@@ -227,7 +291,7 @@ def learning(state_root: Path) -> list[str]:
     from collections import Counter
 
     from .markets.memory import Memory
-    from .markets.skills import Skills
+    from .markets.skills import Skills, describe
 
     mem, sk = Memory(state_root), Skills(state_root)
     skills = sk.all("nse")
@@ -261,8 +325,7 @@ def learning(state_root: Path) -> list[str]:
             for x in sh.values():
                 a, b = a * (1 + x["ret"]), b * (1 + x["current"])
             rec = f"; shadow {a - 1:+.1%} against {b - 1:+.1%} for the running rule"
-        q = v["params"]
-        out.append(f"- **Candidate `{k}`** ({q['lookback']}-{q['skip']}, top {q['n']}, band {q['band']:g}): "
+        out.append(f"- **Candidate `{k}`** ({describe(v['params'])}): "
                    f"{v['status']}, replay {r}, {len(sh)} of 6 shadow months{rec}. Reason: {v['reason']}.")
     out.append("- **The rule:** nothing changes this list on its own. A candidate needs a passing replay on the last 5 years "
                "of data, 6 forward months in shadow, and your sign-off.")

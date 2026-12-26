@@ -143,3 +143,109 @@ def test_paper_only_briefs_show_stops_with_the_information_only_note(tmp_path):
     assert "PAPER ONLY" in text and "| BUY |" not in text and "information only" in text
     row = next(line for line in text.splitlines() if "| paper | S5 |" in line)
     assert "(-" in row.split("|")[12]  # a stop level below the close, not a dash
+
+
+def test_a_quality_method_in_shadow_does_not_stop_the_brief(booked):
+    from swingbot.markets.skills import Skills
+
+    data, ledger_path = booked
+    state = ledger_path.parent
+    sk = Skills(state)
+    key = sk.propose("nse", "nse-quality", {}, "test", ["a prereg"], owner="Harsha")
+    sk.decide("nse", key, "shadow", by="Harsha", why="test")
+    text = adviser_brief.write(data, "2025-08", ledger_path, state / "out").read_text()
+    assert f"Candidate `{key}`" in text and "no backtest" in text
+
+
+def race_ledger(prices, fund, ew, gold=None):
+    """Month-ends from Oct 2026: A and B are the trial's picks, in turn, at `prices`."""
+    dates = ["2026-10-30", "2026-11-30", "2026-12-31", "2027-01-29"][:len(fund)]
+    months = [{"date": d, "value": 1e6, "picks": p, "ew": {"level": e},
+               "indexes": {adviser_brief.FUND: f, momentum.GOLD: g}}
+              for d, p, e, f, g in zip(dates, (["A", "B"], ["A", "C"], ["A", "C"], ["A", "C"]), ew, fund,
+                                       gold or [100.0] * len(fund), strict=False)]
+    return {"capital": 1e6, "months": months}, pd.DataFrame(prices, index=pd.to_datetime(dates))
+
+
+def cells(lines, name):
+    return [c.strip() for c in next(x for x in lines if x.startswith("| ") and name in x).split("|")[1:-1]]
+
+
+def test_the_race_scores_m6_over_its_forward_months_after_costs(tmp_path):
+    ledger, px = race_ledger({"A": [100, 110, 121], "B": [100, 130, 130], "C": [50, 50, 55]},
+                             fund=[100, 110, 110], ew=[0.998, 1.0479, 1.0479])
+    row = cells(adviser_brief.race(ledger, px, ledger["months"][-1], tmp_path), "M6")
+    # Nov: +20% less 0.2% to buy the list. Dec: +10% less 0.2%, as one of two names was swapped.
+    total = (1 + 0.20 - 0.002) * (1 + 0.10 - 0.002) - 1
+    assert row[1:6] == ["2", f"{total:+.1%}", "+4.8%", "+10.0%", f"{((0.198 - 0.10) + 0.098) / 2:+.1%}"]
+    assert row[6] == "not yet: 2 of 6 months"
+
+
+def test_the_race_compares_a_shadow_method_over_its_own_months_only(tmp_path):
+    from swingbot.markets.skills import Skills
+
+    ledger, px = race_ledger({"A": [100, 100, 100], "B": [100, 100, 100], "C": [100, 100, 100]},
+                             fund=[100, 200, 210], ew=[0.998, 1.996, 2.0958])
+    sk = Skills(tmp_path)
+    key = sk.propose("nse", "nse-momentum", {"lookback": 12}, "test", ["a study"], owner="Harsha")
+    sk._append("nse", {"kind": "skill_status", "skill": key, "status": "shadow", "by": "Harsha", "why": "test"})
+    lines = adviser_brief.race(ledger, px, ledger["months"][-1], tmp_path)
+    assert cells(lines, key)[1:] == ["0", "–", "–", "–", "–", "not yet: 0 of 6 months"]
+    sk.record_shadow("nse", key, "2026-11", 0.02, 0.0)   # November's list, settled at the December booking
+    lines = adviser_brief.race(ledger, px, ledger["months"][-1], tmp_path)
+    assert cells(lines, key)[1:6] == ["1", "+2.0%", "+4.8%", "+5.0%", "-3.0%"]
+    assert "behind mid-cap EW" in cells(lines, key)[6] and "behind the index" in cells(lines, key)[6]
+    # A brief for November must not show what only December settled.
+    assert cells(adviser_brief.race(ledger, px, ledger["months"][1], tmp_path), key)[1] == "0"
+
+
+def test_a_rejected_method_stays_in_the_race_table_and_a_mere_candidate_does_not(tmp_path):
+    from swingbot.markets.skills import Skills
+
+    ledger, px = race_ledger({"A": [100, 100, 100], "B": [100, 100, 100], "C": [100, 100, 100]},
+                             fund=[100, 100, 100], ew=[0.998] * 3)
+    sk = Skills(tmp_path)
+    tried = sk.propose("nse", "nse-momentum", {"lookback": 12}, "test", ["a study"], owner="Harsha")
+    sk._append("nse", {"kind": "skill_status", "skill": tried, "status": "shadow", "by": "Harsha", "why": "test"})
+    sk.record_shadow("nse", tried, "2026-11", 0.02, 0.0)
+    sk.decide("nse", tried, "reject", by="Harsha", why="test")
+    idea = sk.propose("nse", "nse-momentum", {"lookback": 9}, "test", ["a study"], owner="Harsha")
+    text = "\n".join(adviser_brief.race(ledger, px, ledger["months"][-1], tmp_path))
+    assert f"`{tried}` (rejected)" in text and idea not in text and "3 methods" in text
+
+
+def test_the_race_shows_g30_from_the_trials_own_ledger_and_says_when_an_index_is_missing(tmp_path):
+    ledger, px = race_ledger({"A": [100, 100], "B": [100, 100], "C": [100, 100]}, fund=[100, None], ew=[0.998, 0.998],
+                             gold=[100.0, 120.0])
+    row = cells(adviser_brief.race(ledger, px, ledger["months"][-1], tmp_path), "G30")
+    assert row[1:6] == ["1", f"{momentum.gold_mix(ledger)[-1] - 1:+.1%}", "-0.2%", "n/a", "n/a"]
+    assert "no index figure" in row[6]
+
+
+def test_a_method_that_clears_every_condition_is_marked_yes(tmp_path, monkeypatch):
+    monkeypatch.setattr(adviser_brief, "GATE_MONTHS", 1)
+    ledger, px = race_ledger({"A": [100, 110], "B": [100, 110], "C": [100, 100]}, fund=[100, 105], ew=[0.998, 1.0])
+    assert cells(adviser_brief.race(ledger, px, ledger["months"][-1], tmp_path), "M6")[6] == "yes, so far"
+
+
+def test_the_written_brief_carries_the_race_table(booked):
+    data, ledger_path = booked
+    text = adviser_brief.write(data, "2025-08", ledger_path, ledger_path.parent / "out").read_text()
+    assert "## Every method in the race" in text and "| M6" in text and "| G30" in text
+
+
+def test_a_brief_that_fails_is_notified_and_the_month_still_books(tmp_path, monkeypatch):
+    def broken(*args):
+        raise KeyError("lookback")
+
+    write_stocks(tmp_path / "d")
+    said = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(adviser_brief, "write", broken)
+    monkeypatch.setattr(momentum, "notify", said.append)
+    monkeypatch.setattr(momentum.NSECalendar, "load", classmethod(lambda cls, path=None: KNOWN_2025))
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps(momentum.new_ledger("2025-07-01")))
+    assert momentum.main(["update", "--data", str(tmp_path / "d"), "--ledger", str(ledger)]) == 0
+    assert len(json.loads(ledger.read_text())["months"]) == 2
+    assert any("brief could not be written" in s for s in said)
