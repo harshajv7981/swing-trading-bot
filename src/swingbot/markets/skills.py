@@ -280,6 +280,16 @@ class NseMembers:
         return self.by.get(d, [])
 
 
+def list_return(m: pd.DataFrame, t0: pd.Timestamp, t1: pd.Timestamp, names: list[str], before: list[str] | None) -> float:
+    """One forward month of a list, as the October 2027 race scores every method: equal weight, close to
+    close, less 0.20% a side on the part that changed from `before` (all of it for a first list)."""
+    from ..momentum import COST_SIDE
+    r = [m.at[t1, s] / m.at[t0, s] - 1 for s in names
+         if s in m.columns and pd.notna(m.at[t0, s]) and pd.notna(m.at[t1, s])]
+    cost = COST_SIDE * len(set(names) ^ set(before or [])) / len(names) if names else 0.0
+    return (float(sum(r) / len(r)) if r else 0.0) - cost
+
+
 def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict, month: dict) -> dict:
     """Step 8 for NSE: settle last month's shadow picks, then pick this month's. No orders.
 
@@ -288,7 +298,7 @@ def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict
     that changed at the month-end it was picked (all of it for a list's first month).
     Costs were added 2026-12-03, before any NSE shadow month had settled
     (docs/research/oct-2027-race-prereg.md)."""
-    from ..momentum import COST_SIDE, select
+    from ..momentum import select
     from ..us_momentum import rank
 
     in_shadow = {k: v for k, v in skills.all("nse").items() if v["status"] == "shadow"}
@@ -298,26 +308,24 @@ def nse_shadow(skills: Skills, px: pd.DataFrame, val: pd.DataFrame, ledger: dict
     prev = [x for x in ledger["months"] if x["date"] < month["date"]]
     if prev and prev[-1].get("shadow") and pd.Timestamp(prev[-1]["date"]) in m.index:
         t0 = pd.Timestamp(prev[-1]["date"])
-
-        def ew(names: list[str]) -> float:
-            r = [m.at[asof, s] / m.at[t0, s] - 1 for s in names
-                 if s in m.columns and pd.notna(m.at[t0, s]) and pd.notna(m.at[asof, s])]
-            return float(sum(r) / len(r)) if r else 0.0
-
-        def cost(names: list[str], before: list[str] | None) -> float:
-            return COST_SIDE * len(set(names) ^ set(before or [])) / len(names) if names else 0.0
-
         older = prev[-2] if len(prev) > 1 else {}
-        trial = ew(prev[-1]["picks"]) - cost(prev[-1]["picks"], older.get("picks"))
+        trial = list_return(m, t0, asof, prev[-1]["picks"], older.get("picks"))
         for key, names in prev[-1]["shadow"].items():
             if key in in_shadow:
                 held = (older.get("shadow") or {}).get(key)
-                skills.record_shadow("nse", key, prev[-1]["date"][:7], ew(names) - cost(names, held), trial)
+                skills.record_shadow("nse", key, prev[-1]["date"][:7], list_return(m, t0, asof, names, held), trial)
     if not by_price:   # quality skills pick later the same night, from figures (`swingbot.quality`)
         return {}
     bucket = select(px, val, asof)[0]
     return {k: rank(m, asof, bucket, v["params"]["n"], v["params"]["lookback"], v["params"]["skip"])[0]
             for k, v in by_price.items()}
+
+
+def describe(p: dict) -> str:
+    """A skill's settings in a few words."""
+    if p.get("kind") == "quality":
+        return f"quality: top {p['n']} by return on equity, debt/equity <= {p['max_de']:g}, no backtest"
+    return f"{p['lookback']}-{p['skip']}, top {p['n']}, band {p['band']:g}{', trend gate' if p['trend_gate'] else ''}"
 
 
 def show(skills: Skills, market: str) -> str:
@@ -327,9 +335,5 @@ def show(skills: Skills, market: str) -> str:
         r = v["replays"][-1] if v["replays"] else None
         rp = (f"{r['verdict']}: {r['candidate']['cagr']:+.1%} vs {r['current']['cagr']:+.1%} a year, "
               f"{r['years_won']}/{r['years']} years" if r else "")
-        p = v["params"]
-        how = (f"quality: top {p['n']} by return on equity, debt/equity <= {p['max_de']:g}, no backtest"
-               if p.get("kind") == "quality" else
-               f"{p['lookback']}-{p['skip']}, top {p['n']}, band {p['band']:g}{', trend gate' if p['trend_gate'] else ''}")
-        lines.append(f"| {k} | {v['status']} | {how} | {rp} | {len(v['shadow'])} | {v['reason']} |")
+        lines.append(f"| {k} | {v['status']} | {describe(v['params'])} | {rp} | {len(v['shadow'])} | {v['reason']} |")
     return "\n".join(lines) + "\n"

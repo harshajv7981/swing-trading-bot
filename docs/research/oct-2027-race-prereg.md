@@ -80,4 +80,10 @@ settles would be a new pre-registration, counted in the ledger.
 
 ## Still to build
 
-- The brief's side-by-side table of entrants.
+- Built 2026-12-26: the brief's side-by-side table of entrants (`race` in
+  `src/swingbot/adviser_brief.py`). The rule above is unchanged. Two readings it
+  needed, written before any challenger month settled: G30 is scored from the
+  gold ledger the trial already keeps, and mid-cap equal weight pays 0.20% to buy
+  its first list, as every method does and as the trial's own report has it.
+- Before October 2027: the brief's stock list is always M6's. If another method
+  wins, the brief must show that method's list instead.

@@ -638,7 +638,8 @@ def main(argv: list[str] | None = None) -> int:
             path = write(args.data, done[-1]["date"][:7], args.ledger, REPORT.parent, extra)
             notify(f"New monthly stock list for your adviser: {path}")
         except Exception as e:  # noqa: BLE001
-            print(f"adviser brief not written: {e}", file=sys.stderr)
+            print(f"adviser brief not written: {e!r}", file=sys.stderr)
+            notify("The monthly adviser brief could not be written: see ~/Library/Logs/swingbot/momentum.log")
         _write_report(args.ledger)
         return 0
     sys.stdout.write(report(json.loads(args.ledger.read_text()) if args.ledger.exists() else new_ledger()))

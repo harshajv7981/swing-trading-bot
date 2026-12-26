@@ -116,6 +116,8 @@ and holdings in the git-ignored `data/state/real_position.json`.
 git-ignored and stays private. It contains:
 - the M6 list, with the data behind each stock (ranking return, recent
   returns, volatility, worst fall, liquidity, months in the list);
+- every method in the October 2027 race, side by side
+  ([oct-2027-race-prereg.md](oct-2027-race-prereg.md));
 - how the list is made;
 - what the evidence says about trusting it;
 - the questions to ask a SEBI-registered adviser before any real money
