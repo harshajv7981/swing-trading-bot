@@ -80,3 +80,11 @@ def test_resume_fetches_from_the_newest_bhavcopy_on(tmp_path, monkeypatch):
     assert seen[-1] == [date(2026, 12, d) for d in (3, 4, 5, 6, 7)]     # the 3rd for a late delivery file; weekends too
     assert bf.main(["--accept-nse-terms", "--resume", "--out", str(tmp_path), "--end", "2026-12-03"]) == 0
     assert seen[-1] == [date(2026, 12, 3)]
+
+
+def test_todays_missing_file_is_tried_again(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(bf, "get", lambda url: calls.append(url))   # None: a 404, NSE has not published yet
+    for _ in range(2):
+        bf.run(None, None, tmp_path, 0, False, days=[date.today()])
+    assert len(calls) == 2 and not (tmp_path / "no_file.txt").exists()
