@@ -15,18 +15,18 @@
 # keeps its state on the us-trial-state branch). Nothing is published.
 #
 # <dest>/latest is a mirror that never deletes. A file that changed or was removed here keeps its
-# older copy in <dest>/changed/<date>/, so a bad overwrite is not copied over the only good one.
+# older copy in <dest>/changed/<date-time>/, one per run, so a bad overwrite is not copied over the only good one.
 # The Mac's nightly job runs it (scripts/mac_nightly.sh).
 set -eu
 REPO=${0:A:h:h}
 DEST=${SWINGBOT_BACKUP_DIR:-$HOME/swingbot-backup}
 [[ -d ${DEST:h} ]] || { echo "backup: ${DEST:h} does not exist; set SWINGBOT_BACKUP_DIR" >&2; exit 1; }
 cd "$REPO"
-today=$(date +%F)
-mkdir -p "$DEST/latest" "$DEST/changed/$today"
-rsync -a --backup --backup-dir="$DEST/changed/$today" \
+now=$(date +%F-%H%M%S)
+mkdir -p "$DEST/latest" "$DEST/changed/$now"
+rsync -ac --backup --backup-dir="$DEST/changed/$now" \
   --exclude alpaca_raw.jsonl --exclude .DS_Store \
   --exclude /runs/kronos --exclude /runs/weekly-rules --exclude /runs/momentum-trial/code \
   data/state runs data/raw/corp_actions data/raw/indices data/raw/ca_ledger.csv data/raw/sector_map.csv "$DEST/latest/"
-rmdir "$DEST/changed/$today" 2>/dev/null || true
+rmdir "$DEST/changed/$now" 2>/dev/null || true
 echo "backup: $(find "$DEST/latest" -type f | wc -l | tr -d ' ') files in $DEST/latest"

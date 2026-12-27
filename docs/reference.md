@@ -593,8 +593,8 @@ Claude Sonnet 5.6, from 1 Jan 2027; the judgement is due around April. The 6 Nov
 separate record.
 
 `scripts/agents_weekly.sh` runs both tests on the Mac from the 21:00 nightly job, on Fridays
-(the large-cap one on the week's last session), and notifies if a stock gets no rating; run it
-again before midnight to try only the missing ones. It signs in with the token from
+(the large-cap one on the week's last session), and notifies if a stock gets no rating; the
+22:00 and 23:00 runs, or one by hand before midnight, try only the missing ones. It signs in with the token from
 `claude setup-token`, kept in `~/.swingbot-claude.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`
 (it lasts a year), and never uses the API.
 Rules and pass bar: [docs/research/tradingagents-paper-test.md](research/tradingagents-paper-test.md).

@@ -10,7 +10,7 @@ written consent. Running this is the owner's decision and risk (declined on 2026
 up on 2026-12-04 for the nsequant rebuild), so it refuses to run without --accept-nse-terms. It is deliberately gentle: one request at a time,
 `--pause` seconds apart, and it stops as soon as NSE refuses or throttles (403, 429, repeated
 errors) instead of retrying harder. Rerun it to resume: files already saved are skipped, and so
-are days already found to have no file (404, listed in no_file.txt).
+are days already found to have no file (404, listed in no_file.txt; not today's, which NSE may still publish).
 
 A date range covers weekdays only. NSE also trades on a few weekend days (Muhurat sessions on
 Diwali, Budget-day Saturdays, disaster-recovery drills); fetch those by name with --days.
@@ -118,9 +118,10 @@ def run(start: date, end: date, out: Path, pause: float, deliverables: bool, day
             try:
                 blob = get(url)
                 if blob is None:
-                    skip.add(name)
-                    with skip_file.open("a") as f:
-                        f.write(name + "\n")
+                    if day < date.today():   # today's may only be late
+                        skip.add(name)
+                        with skip_file.open("a") as f:
+                            f.write(name + "\n")
                     stats["no_file"] += 1
                 else:
                     check(name, blob)
