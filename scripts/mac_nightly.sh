@@ -6,7 +6,9 @@
 # this pulls its results from the nse-state branch, then runs what stays private or needs
 # the Mac: the real-money check (data/state/real_position.json) and the reminders.
 cd "$(dirname "$0")/.." || exit 1
+caffeinate -i -w $$ &   # no idle sleep until this script ends; a closed lid still sleeps the Mac
 V=.venv/bin
+today=$(date +%F)   # the night this run belongs to, even if it ends after midnight
 late=no; [ "$(date +%H)" -ge 21 ] && late=yes
 before=$(ls runs/momentum-trial/brief-*.md 2>/dev/null)
 if git fetch -q origin nse-state && git archive FETCH_HEAD | tar -x; then
@@ -56,8 +58,8 @@ elif [ $rc -ne 0 ]; then
 fi
 $V/swingbot-real check
 shown=data/raw/reminders_shown
-if [ $late = yes ] && [ "$(cat $shown 2>/dev/null)" != "$(date +%F)" ]; then
-  $V/python -m swingbot.reminders && date +%F > $shown
+if [ $late = yes ] && [ "$(cat $shown 2>/dev/null)" != "$today" ]; then
+  $V/python -m swingbot.reminders && echo "$today" > $shown
 fi
 # Fridays (or the week's last session): the two TradingAgents paper tests on Harsha's Claude plan; notifies by itself.
 # A later run tries only the stocks still without a call.
