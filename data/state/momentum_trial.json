@@ -871,6 +871,492 @@
     "typical": 0.010207478579254648,
     "value": 749372.46
    }
+  },
+  {
+   "date": "2026-12-31",
+   "value": 1012197.45136,
+   "costs": 2044.90264,
+   "cash": 15467.148719999925,
+   "turnover": 0.5050651523703319,
+   "holdings": {
+    "TFCILTD": {
+     "shares": 505.0,
+     "price": 99.9
+    },
+    "RATNAVEER": {
+     "shares": 232.0,
+     "price": 216.8
+    },
+    "SHREEJISPG": {
+     "shares": 73.0,
+     "price": 685.95
+    },
+    "WELSPUNLIV": {
+     "shares": 185.0,
+     "price": 271.65
+    },
+    "PVRINOX": {
+     "shares": 31.0,
+     "price": 1607.5
+    },
+    "DIACABS": {
+     "shares": 130.0,
+     "price": 386.2
+    },
+    "SBC": {
+     "shares": 858.0,
+     "price": 58.82
+    },
+    "HEGAM": {
+     "shares": 152.0,
+     "price": 331.45
+    },
+    "SKYGOLD": {
+     "shares": 56.0,
+     "price": 892.5
+    },
+    "SANSERA": {
+     "shares": 9.0,
+     "price": 5486.9
+    },
+    "SONACOMS": {
+     "shares": 48.0,
+     "price": 1034.0
+    },
+    "SAILIFE": {
+     "shares": 23.0,
+     "price": 2186.3
+    },
+    "URBANCO": {
+     "shares": 247.0,
+     "price": 204.36
+    },
+    "PPLPHARMA": {
+     "shares": 186.0,
+     "price": 270.42
+    },
+    "GLAND": {
+     "shares": 14.0,
+     "price": 3377.0
+    },
+    "LODHA": {
+     "shares": 39.0,
+     "price": 1280.0
+    },
+    "NAVINFLUOR": {
+     "shares": 4.0,
+     "price": 11193.0
+    },
+    "E2E": {
+     "shares": 118.0,
+     "price": 425.7
+    },
+    "DLF": {
+     "shares": 64.0,
+     "price": 788.15
+    },
+    "MOTILALOFS": {
+     "shares": 37.0,
+     "price": 1352.0
+    }
+   },
+   "picks": [
+    "TFCILTD",
+    "RATNAVEER",
+    "SHREEJISPG",
+    "WELSPUNLIV",
+    "PVRINOX",
+    "DIACABS",
+    "SBC",
+    "HEGAM",
+    "SKYGOLD",
+    "SANSERA",
+    "SONACOMS",
+    "SAILIFE",
+    "URBANCO",
+    "PPLPHARMA",
+    "GLAND",
+    "LODHA",
+    "NAVINFLUOR",
+    "E2E",
+    "DLF",
+    "MOTILALOFS"
+   ],
+   "bucket_size": 150,
+   "orders": [
+    {
+     "symbol": "AEGISLOG",
+     "side": "sell",
+     "shares": 40.0,
+     "price": 1660.6
+    },
+    {
+     "symbol": "AEROFLEX",
+     "side": "sell",
+     "shares": 105.0,
+     "price": 499.4
+    },
+    {
+     "symbol": "AVALON",
+     "side": "sell",
+     "shares": 26.0,
+     "price": 2098.0
+    },
+    {
+     "symbol": "CPPLUS",
+     "side": "sell",
+     "shares": 12.0,
+     "price": 4579.5
+    },
+    {
+     "symbol": "DIACABS",
+     "side": "buy",
+     "shares": 130.0,
+     "price": 386.2
+    },
+    {
+     "symbol": "DLF",
+     "side": "buy",
+     "shares": 64.0,
+     "price": 788.15
+    },
+    {
+     "symbol": "E2E",
+     "side": "buy",
+     "shares": 118.0,
+     "price": 425.7
+    },
+    {
+     "symbol": "HEGAM",
+     "side": "buy",
+     "shares": 152.0,
+     "price": 331.45
+    },
+    {
+     "symbol": "LODHA",
+     "side": "buy",
+     "shares": 39.0,
+     "price": 1280.0
+    },
+    {
+     "symbol": "MOTILALOFS",
+     "side": "buy",
+     "shares": 37.0,
+     "price": 1352.0
+    },
+    {
+     "symbol": "NAVINFLUOR",
+     "side": "buy",
+     "shares": 4.0,
+     "price": 11193.0
+    },
+    {
+     "symbol": "NYKAA",
+     "side": "sell",
+     "shares": 143.0,
+     "price": 385.6
+    },
+    {
+     "symbol": "PARAS",
+     "side": "sell",
+     "shares": 37.0,
+     "price": 1481.7
+    },
+    {
+     "symbol": "PPLPHARMA",
+     "side": "buy",
+     "shares": 186.0,
+     "price": 270.42
+    },
+    {
+     "symbol": "RATNAVEER",
+     "side": "buy",
+     "shares": 99.0,
+     "price": 216.8
+    },
+    {
+     "symbol": "RAYMOND",
+     "side": "sell",
+     "shares": 40.0,
+     "price": 1123.6
+    },
+    {
+     "symbol": "REDINGTON",
+     "side": "sell",
+     "shares": 158.0,
+     "price": 316.15
+    },
+    {
+     "symbol": "SAILIFE",
+     "side": "sell",
+     "shares": 5.0,
+     "price": 2186.3
+    },
+    {
+     "symbol": "SANSERA",
+     "side": "sell",
+     "shares": 1.0,
+     "price": 5486.9
+    },
+    {
+     "symbol": "SBC",
+     "side": "buy",
+     "shares": 119.0,
+     "price": 58.82
+    },
+    {
+     "symbol": "SHREEJISPG",
+     "side": "buy",
+     "shares": 17.0,
+     "price": 685.95
+    },
+    {
+     "symbol": "SKYGOLD",
+     "side": "sell",
+     "shares": 3.0,
+     "price": 892.5
+    },
+    {
+     "symbol": "SONACOMS",
+     "side": "sell",
+     "shares": 8.0,
+     "price": 1034.0
+    },
+    {
+     "symbol": "SYRMA",
+     "side": "sell",
+     "shares": 32.0,
+     "price": 1651.5
+    },
+    {
+     "symbol": "TFCILTD",
+     "side": "buy",
+     "shares": 208.0,
+     "price": 99.9
+    },
+    {
+     "symbol": "URBANCO",
+     "side": "buy",
+     "shares": 247.0,
+     "price": 204.36
+    },
+    {
+     "symbol": "WELSPUNLIV",
+     "side": "buy",
+     "shares": 5.0,
+     "price": 271.65
+    }
+   ],
+   "notes": [
+    "booked from NSE bhavcopies for the sessions after eod2_data's last day (2026-12-24): a logged deviation from the trial's one data source"
+   ],
+   "indexes": {
+    "Nifty Midcap 150": 22297.65,
+    "Nifty Midcap150 Momentum 50": 62151.5,
+    "Gold ETF (GOLDBEES)": 101.44
+   },
+   "ew": {
+    "level": 1.0426768638238173,
+    "names": [
+     "MUTHOOTFIN",
+     "AUROPHARMA",
+     "GLENMARK",
+     "BHARATFORG",
+     "OLAELEC",
+     "AUBANK",
+     "VBL",
+     "FORCEMOT",
+     "ASIANPAINT",
+     "NAVINFLUOR",
+     "MAHABANK",
+     "BAJAJFINSV",
+     "HDFCAMC",
+     "DLF",
+     "CGCL",
+     "GAIL",
+     "NESTLEIND",
+     "MPHASIS",
+     "BANKINDIA",
+     "HINDCOPPER",
+     "GRASIM",
+     "IIFL",
+     "NATIONALUM",
+     "HINDZINC",
+     "TFCILTD",
+     "OFSS",
+     "ABB",
+     "TATAPOWER",
+     "SONACOMS",
+     "RADICO",
+     "SYRMA",
+     "SBILIFE",
+     "ACUTAAS",
+     "MTARTECH",
+     "HINDPETRO",
+     "CDSL",
+     "NYKAA",
+     "KEI",
+     "MARICO",
+     "IDFCFIRSTB",
+     "WAAREEENER",
+     "LODHA",
+     "LTM",
+     "IOC",
+     "TORNTPHARM",
+     "ZYDUSLIFE",
+     "PATANJALI",
+     "MANAPPURAM",
+     "RBLBANK",
+     "WOCKPHARMA",
+     "LUPIN",
+     "ENRIN",
+     "BANDHANBNK",
+     "CHENNPETRO",
+     "NAUKRI",
+     "MOTILALOFS",
+     "TATACONSUM",
+     "INDIANB",
+     "HDFCLIFE",
+     "PINELABS",
+     "KARURVYSYA",
+     "BRITANNIA",
+     "GMRAIRPORT",
+     "INDUSTOWER",
+     "HYUNDAI",
+     "BPCL",
+     "AZAD",
+     "LICHSGFIN",
+     "MAZDOCK",
+     "TATAELXSI",
+     "DMART",
+     "GODREJPROP",
+     "BIOCON",
+     "SKYGOLD",
+     "SAILIFE",
+     "MANKIND",
+     "PHOENIXLTD",
+     "PFOCUS",
+     "AEGISLOG",
+     "PIDILITIND",
+     "MFSL",
+     "UPL",
+     "PVRINOX",
+     "FORTIS",
+     "UJJIVANSFB",
+     "NAM-INDIA",
+     "RATNAVEER",
+     "UNOMINDA",
+     "AMBUJACEM",
+     "AMBER",
+     "PIIND",
+     "URBANCO",
+     "LTF",
+     "PARAS",
+     "RECLTD",
+     "ABCAPITAL",
+     "GODREJCP",
+     "COCHINSHIP",
+     "BDL",
+     "JINDALSTEL",
+     "REDINGTON",
+     "SBC",
+     "GLAND",
+     "ENGINERSIN",
+     "PREMIERENE",
+     "GESHIP",
+     "NMDC",
+     "BBOX",
+     "RVNL",
+     "SANSERA",
+     "VOLTAS",
+     "CAMS",
+     "PPLPHARMA",
+     "ICICIGI",
+     "CROMPTON",
+     "CUB",
+     "CPPLUS",
+     "UNITDSPR",
+     "DELHIVERY",
+     "RRKABEL",
+     "PRESTIGE",
+     "SAGILITY",
+     "360ONE",
+     "ASTERDM",
+     "SOUTHBANK",
+     "NEULANDLAB",
+     "STYLEBAAZA",
+     "SIEMENS",
+     "SHREEJISPG",
+     "PETRONET",
+     "JSWENERGY",
+     "WELSPUNLIV",
+     "VMM",
+     "CARTRADE",
+     "AEROFLEX",
+     "GRSE",
+     "IFCI",
+     "KPITTECH",
+     "IRFC",
+     "MRPL",
+     "INOXWIND",
+     "JSWINFRA",
+     "ZEEL",
+     "HEGAM",
+     "POONAWALLA",
+     "E2E",
+     "KFINTECH",
+     "DIACABS",
+     "HSCL",
+     "LGEINDIA"
+    ]
+   },
+   "source": "eod2_data + bhavcopy",
+   "shadow": {
+    "nse-momentum@v2": [
+     "SANSERA",
+     "CPPLUS",
+     "TFCILTD",
+     "E2E",
+     "SKYGOLD",
+     "DIACABS",
+     "RATNAVEER",
+     "AEROFLEX",
+     "SHREEJISPG",
+     "SBC",
+     "MTARTECH",
+     "ACUTAAS",
+     "SYRMA",
+     "WELSPUNLIV",
+     "PARAS",
+     "GLAND",
+     "SAILIFE",
+     "SONACOMS",
+     "STYLEBAAZA",
+     "AEGISLOG"
+    ],
+    "nse-quality@v1": [
+     "HINDZINC",
+     "NESTLEIND",
+     "BRITANNIA",
+     "CHENNPETRO",
+     "OFSS",
+     "MARICO",
+     "HINDCOPPER",
+     "PREMIERENE",
+     "CAMS",
+     "ENRIN",
+     "SKYGOLD",
+     "NATIONALUM",
+     "GRSE",
+     "ENGINERSIN",
+     "MRPL",
+     "WAAREEENER",
+     "ACUTAAS",
+     "GESHIP",
+     "PIDILITIND",
+     "RRKABEL"
+    ]
+   }
   }
  ]
 }
