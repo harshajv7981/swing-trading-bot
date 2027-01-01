@@ -1,10 +1,687 @@
 {
- "fills": [],
- "fills_seen": [],
+ "fills": [
+  {
+   "at_utc": "2026-12-01T19:53:07.127714Z",
+   "broker_order_id": "f6287f34-e442-485c-9091-072c85b477e8",
+   "client_order_id": "us-m12-2026-11-AMD-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307127::f4a6b270-2c11-4500-bb4f-c3e58aadf55c",
+   "kind": "fill",
+   "market": "us",
+   "price": 463.49,
+   "qty": 11,
+   "side": "buy",
+   "symbol": "AMD"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.198718Z",
+   "broker_order_id": "cac455a4-2205-4076-9566-1c5730178c4f",
+   "client_order_id": "us-m12-2026-11-MRVL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307198::36a97d98-cc73-4806-9b0e-7187e1ee2733",
+   "kind": "fill",
+   "market": "us",
+   "price": 154.86,
+   "qty": 29,
+   "side": "buy",
+   "symbol": "MRVL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.265809Z",
+   "broker_order_id": "aad160fd-323d-44c3-8cb6-326b3639764b",
+   "client_order_id": "us-m12-2026-11-HPE-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307265::b5ef5e9e-4f07-4f36-8d4d-3b06ef3c5edf",
+   "kind": "fill",
+   "market": "us",
+   "price": 46.4,
+   "qty": 111,
+   "side": "buy",
+   "symbol": "HPE"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.269407Z",
+   "broker_order_id": "2e9d8152-f5bf-474a-9d27-4ae3e037ce75",
+   "client_order_id": "us-m12-2026-11-OKTA-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307269::eb1c8010-77dc-40c3-89b0-10186e86526e",
+   "kind": "fill",
+   "market": "us",
+   "price": 206.4,
+   "qty": 23,
+   "side": "buy",
+   "symbol": "OKTA"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.293553Z",
+   "broker_order_id": "f84a72c6-4865-40a2-bbc9-d6c6f86305d1",
+   "client_order_id": "us-m12-2026-11-APA-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307293::0e9f6dde-e6d5-4397-abe1-aac803d60719",
+   "kind": "fill",
+   "market": "us",
+   "price": 47.8,
+   "qty": 94,
+   "side": "buy",
+   "symbol": "APA"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.320534Z",
+   "broker_order_id": "b1c8a1e4-b0e8-4cb4-8cb8-fbf3ad4aeda8",
+   "client_order_id": "us-m12-2026-11-CRWD-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307320::267cbf90-32d3-4bb0-840f-f0e620378834",
+   "kind": "fill",
+   "market": "us",
+   "price": 234.16,
+   "qty": 8,
+   "side": "buy",
+   "symbol": "CRWD"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.368218Z",
+   "broker_order_id": "e2d5af4e-9c02-4f86-baa2-bdec96d12ea8",
+   "client_order_id": "us-m12-2026-11-DELL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307368::4821675d-e556-4987-89a7-1501b3061ea2",
+   "kind": "fill",
+   "market": "us",
+   "price": 351.73,
+   "qty": 12,
+   "side": "buy",
+   "symbol": "DELL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.377908Z",
+   "broker_order_id": "3b091d8e-3e39-4587-8935-2ce99cd93d1f",
+   "client_order_id": "us-m12-2026-11-BE-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307377::a3aa0721-d36e-484e-8767-fb05ec8d16bc",
+   "kind": "fill",
+   "market": "us",
+   "price": 231.13,
+   "qty": 25,
+   "side": "buy",
+   "symbol": "BE"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.455505Z",
+   "broker_order_id": "3a993f5c-9fa2-4b83-9f22-ffbc1c02a53d",
+   "client_order_id": "us-m12-2026-11-MRNA-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307455::36ba417f-d165-4fc3-8291-1ab3a4d40f09",
+   "kind": "fill",
+   "market": "us",
+   "price": 242.06,
+   "qty": 20,
+   "side": "buy",
+   "symbol": "MRNA"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.476507Z",
+   "broker_order_id": "c903ea24-b682-4c52-9dac-078c03f56267",
+   "client_order_id": "us-m12-2026-11-CRL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307476::4de27521-053c-44f5-9c58-45f8cca4c491",
+   "kind": "fill",
+   "market": "us",
+   "price": 344.5,
+   "qty": 2,
+   "side": "buy",
+   "symbol": "CRL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.608077Z",
+   "broker_order_id": "3c1f7db9-1cff-42f4-809e-f44c730d9674",
+   "client_order_id": "us-m12-2026-11-MU-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307608::09963098-fb9a-425c-ab44-e705f1815cc0",
+   "kind": "fill",
+   "market": "us",
+   "price": 732.64,
+   "qty": 5,
+   "side": "buy",
+   "symbol": "MU"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.716104Z",
+   "broker_order_id": "eef0df28-ba8b-4467-ab25-92cf88d39593",
+   "client_order_id": "us-m12-2026-11-MPC-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307716::74667a56-03d1-43c4-9acc-143539715858",
+   "kind": "fill",
+   "market": "us",
+   "price": 379.62,
+   "qty": 3,
+   "side": "buy",
+   "symbol": "MPC"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:07.823602Z",
+   "broker_order_id": "6d40fb16-271d-48e3-b5ca-4547481914ed",
+   "client_order_id": "us-m12-2026-11-LITE-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145307823::c337c580-378e-4509-86eb-7841c8aa4a15",
+   "kind": "fill",
+   "market": "us",
+   "price": 587.25,
+   "qty": 9,
+   "side": "buy",
+   "symbol": "LITE"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.060540Z",
+   "broker_order_id": "e2d5af4e-9c02-4f86-baa2-bdec96d12ea8",
+   "client_order_id": "us-m12-2026-11-DELL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308060::45d2f5e7-efdd-4df3-9a3f-040fb9ea5522",
+   "kind": "fill",
+   "market": "us",
+   "price": 351.73,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "DELL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.122450Z",
+   "broker_order_id": "d8db9c8e-050e-495a-9ea6-7e48ab0f23bf",
+   "client_order_id": "us-m12-2026-11-VLO-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308122::8575ae9f-be37-43db-ac7c-b261227e5c46",
+   "kind": "fill",
+   "market": "us",
+   "price": 348.28,
+   "qty": 13,
+   "side": "buy",
+   "symbol": "VLO"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.156641Z",
+   "broker_order_id": "7090d482-5312-4787-87a5-0e911667efd4",
+   "client_order_id": "us-m12-2026-11-TRGP-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308156::ad7264b1-e94b-4d8b-944f-e15486c0e52f",
+   "kind": "fill",
+   "market": "us",
+   "price": 302.2,
+   "qty": 15,
+   "side": "buy",
+   "symbol": "TRGP"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.159489Z",
+   "broker_order_id": "c903ea24-b682-4c52-9dac-078c03f56267",
+   "client_order_id": "us-m12-2026-11-CRL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308159::dad100a9-0d5e-4cce-ab7a-e26c6f993ff3",
+   "kind": "fill",
+   "market": "us",
+   "price": 344.5,
+   "qty": 12,
+   "side": "buy",
+   "symbol": "CRL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.241450Z",
+   "broker_order_id": "a2cbece5-2088-43de-bb2a-4843a289af33",
+   "client_order_id": "us-m12-2026-11-PANW-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308241::eb15227a-7479-4249-8fe5-1b28a751200b",
+   "kind": "fill",
+   "market": "us",
+   "price": 398.72,
+   "qty": 6,
+   "side": "buy",
+   "symbol": "PANW"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.285593Z",
+   "broker_order_id": "3c1f7db9-1cff-42f4-809e-f44c730d9674",
+   "client_order_id": "us-m12-2026-11-MU-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308285::b0b04c3e-2f6b-4fd6-96cb-072120918d1f",
+   "kind": "fill",
+   "market": "us",
+   "price": 732.65,
+   "qty": 2,
+   "side": "buy",
+   "symbol": "MU"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.421371Z",
+   "broker_order_id": "eef0df28-ba8b-4467-ab25-92cf88d39593",
+   "client_order_id": "us-m12-2026-11-MPC-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308421::6081b55e-74b6-42f2-bea6-89de7d729003",
+   "kind": "fill",
+   "market": "us",
+   "price": 379.62,
+   "qty": 3,
+   "side": "buy",
+   "symbol": "MPC"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.560231Z",
+   "broker_order_id": "1902f126-9ae1-4ce5-aa82-1364ad7c0d1d",
+   "client_order_id": "us-m12-2026-11-STX-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308560::38f5b349-35a5-49e9-9550-b3c771c66372",
+   "kind": "fill",
+   "market": "us",
+   "price": 589.97,
+   "qty": 7,
+   "side": "buy",
+   "symbol": "STX"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.600092Z",
+   "broker_order_id": "7c0aa3a1-7a30-4eac-b9b1-09c614192031",
+   "client_order_id": "us-m12-2026-11-WDC-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308600::0fcb632c-832d-4745-8887-e380777623c0",
+   "kind": "fill",
+   "market": "us",
+   "price": 332.58,
+   "qty": 15,
+   "side": "buy",
+   "symbol": "WDC"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.689521Z",
+   "broker_order_id": "e09d4ecd-1f60-4dd6-b4eb-81b3881a4753",
+   "client_order_id": "us-m12-2026-11-PSX-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308689::6d44abe2-b802-4acf-a150-04b5cedd9f4a",
+   "kind": "fill",
+   "market": "us",
+   "price": 250.29,
+   "qty": 9,
+   "side": "buy",
+   "symbol": "PSX"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.710191Z",
+   "broker_order_id": "cac455a4-2205-4076-9566-1c5730178c4f",
+   "client_order_id": "us-m12-2026-11-MRVL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308710::5a2b4ab5-1c57-4b50-9fdb-b60e9aa127f1",
+   "kind": "fill",
+   "market": "us",
+   "price": 154.89,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "MRVL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.849725Z",
+   "broker_order_id": "f84a72c6-4865-40a2-bbc9-d6c6f86305d1",
+   "client_order_id": "us-m12-2026-11-APA-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308849::8037697c-bbd3-4f0f-8ad9-bea252b5d734",
+   "kind": "fill",
+   "market": "us",
+   "price": 47.8,
+   "qty": 11,
+   "side": "buy",
+   "symbol": "APA"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.894439Z",
+   "broker_order_id": "b1c8a1e4-b0e8-4cb4-8cb8-fbf3ad4aeda8",
+   "client_order_id": "us-m12-2026-11-CRWD-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308894::c25e26ca-214b-450f-b076-8eb662cc47c2",
+   "kind": "fill",
+   "market": "us",
+   "price": 234.16,
+   "qty": 10,
+   "side": "buy",
+   "symbol": "CRWD"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:08.909631Z",
+   "broker_order_id": "73a6ad86-b09b-4ad6-ba90-315c32a9baf2",
+   "client_order_id": "us-m12-2026-11-SNDK-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145308909::7e63bcca-cbf8-428d-a5c3-ea1d7ceef822",
+   "kind": "fill",
+   "market": "us",
+   "price": 92.12,
+   "qty": 8,
+   "side": "buy",
+   "symbol": "SNDK"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.079090Z",
+   "broker_order_id": "1902f126-9ae1-4ce5-aa82-1364ad7c0d1d",
+   "client_order_id": "us-m12-2026-11-STX-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309079::6c66387a-f3df-4a0a-97f9-6df7b13b375f",
+   "kind": "fill",
+   "market": "us",
+   "price": 589.97,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "STX"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.207507Z",
+   "broker_order_id": "e09d4ecd-1f60-4dd6-b4eb-81b3881a4753",
+   "client_order_id": "us-m12-2026-11-PSX-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309207::bd646dad-9d6c-4fd4-97b9-d64c01bc0afc",
+   "kind": "fill",
+   "market": "us",
+   "price": 250.29,
+   "qty": 3,
+   "side": "buy",
+   "symbol": "PSX"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.231383Z",
+   "broker_order_id": "cac455a4-2205-4076-9566-1c5730178c4f",
+   "client_order_id": "us-m12-2026-11-MRVL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309231::8e4c2a08-573f-4618-ad3f-31cf7c74a85d",
+   "kind": "fill",
+   "market": "us",
+   "price": 154.89,
+   "qty": 3,
+   "side": "buy",
+   "symbol": "MRVL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.307574Z",
+   "broker_order_id": "f84a72c6-4865-40a2-bbc9-d6c6f86305d1",
+   "client_order_id": "us-m12-2026-11-APA-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309307::de31744b-e344-4ba1-a16d-181682e85a46",
+   "kind": "fill",
+   "market": "us",
+   "price": 47.8,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "APA"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.338575Z",
+   "broker_order_id": "b1c8a1e4-b0e8-4cb4-8cb8-fbf3ad4aeda8",
+   "client_order_id": "us-m12-2026-11-CRWD-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309338::fd8f56c5-3d06-4d8a-ad07-4b27162376d0",
+   "kind": "fill",
+   "market": "us",
+   "price": 234.16,
+   "qty": 2,
+   "side": "buy",
+   "symbol": "CRWD"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.357761Z",
+   "broker_order_id": "73a6ad86-b09b-4ad6-ba90-315c32a9baf2",
+   "client_order_id": "us-m12-2026-11-SNDK-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309357::7bf893fe-fbf2-4524-bf8f-2ccbd04bcffa",
+   "kind": "fill",
+   "market": "us",
+   "price": 92.12,
+   "qty": 47,
+   "side": "buy",
+   "symbol": "SNDK"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.394509Z",
+   "broker_order_id": "e2d5af4e-9c02-4f86-baa2-bdec96d12ea8",
+   "client_order_id": "us-m12-2026-11-DELL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309394::649bc2a1-d09b-4b5e-8c77-f1b3e8ff62de",
+   "kind": "fill",
+   "market": "us",
+   "price": 351.73,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "DELL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.461875Z",
+   "broker_order_id": "d8db9c8e-050e-495a-9ea6-7e48ab0f23bf",
+   "client_order_id": "us-m12-2026-11-VLO-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309461::677fb27b-4873-454a-968f-8585f993a8cb",
+   "kind": "fill",
+   "market": "us",
+   "price": 348.28,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "VLO"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.500149Z",
+   "broker_order_id": "7090d482-5312-4787-87a5-0e911667efd4",
+   "client_order_id": "us-m12-2026-11-TRGP-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309500::15e13870-b4b3-4f60-b275-170b3acd405d",
+   "kind": "fill",
+   "market": "us",
+   "price": 302.2,
+   "qty": 2,
+   "side": "buy",
+   "symbol": "TRGP"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.581227Z",
+   "broker_order_id": "a2cbece5-2088-43de-bb2a-4843a289af33",
+   "client_order_id": "us-m12-2026-11-PANW-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309581::de0a9470-2874-46fb-92ed-09357be63829",
+   "kind": "fill",
+   "market": "us",
+   "price": 398.72,
+   "qty": 4,
+   "side": "buy",
+   "symbol": "PANW"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:09.757890Z",
+   "broker_order_id": "eef0df28-ba8b-4467-ab25-92cf88d39593",
+   "client_order_id": "us-m12-2026-11-MPC-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145309757::8f878089-27d1-4da1-be9d-ea0440b7cbf2",
+   "kind": "fill",
+   "market": "us",
+   "price": 379.62,
+   "qty": 7,
+   "side": "buy",
+   "symbol": "MPC"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:10.041282Z",
+   "broker_order_id": "e09d4ecd-1f60-4dd6-b4eb-81b3881a4753",
+   "client_order_id": "us-m12-2026-11-PSX-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145310041::3e5f7ef3-2f09-4c4b-bf81-63a1f5edefd1",
+   "kind": "fill",
+   "market": "us",
+   "price": 250.29,
+   "qty": 5,
+   "side": "buy",
+   "symbol": "PSX"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:10.062320Z",
+   "broker_order_id": "cac455a4-2205-4076-9566-1c5730178c4f",
+   "client_order_id": "us-m12-2026-11-MRVL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145310062::f3805454-8c1a-4b06-a2d4-51a20b078645",
+   "kind": "fill",
+   "market": "us",
+   "price": 154.89,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "MRVL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:10.172222Z",
+   "broker_order_id": "b1c8a1e4-b0e8-4cb4-8cb8-fbf3ad4aeda8",
+   "client_order_id": "us-m12-2026-11-CRWD-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145310172::b68111fc-f9b0-4238-bad2-95b37ce896c3",
+   "kind": "fill",
+   "market": "us",
+   "price": 234.16,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "CRWD"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:10.213757Z",
+   "broker_order_id": "e2d5af4e-9c02-4f86-baa2-bdec96d12ea8",
+   "client_order_id": "us-m12-2026-11-DELL-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145310213::9dcfc2a0-1dcf-4507-be0f-445172480b0b",
+   "kind": "fill",
+   "market": "us",
+   "price": 351.73,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "DELL"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:10.383018Z",
+   "broker_order_id": "a2cbece5-2088-43de-bb2a-4843a289af33",
+   "client_order_id": "us-m12-2026-11-PANW-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145310383::d26569bb-e4e5-4036-b439-b0c8aecb89b2",
+   "kind": "fill",
+   "market": "us",
+   "price": 398.72,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "PANW"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:11.129183Z",
+   "broker_order_id": "e09d4ecd-1f60-4dd6-b4eb-81b3881a4753",
+   "client_order_id": "us-m12-2026-11-PSX-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145311129::b17c496d-2ccc-49bd-9b09-939ca957c595",
+   "kind": "fill",
+   "market": "us",
+   "price": 250.29,
+   "qty": 3,
+   "side": "buy",
+   "symbol": "PSX"
+  },
+  {
+   "at_utc": "2026-12-01T19:53:11.479405Z",
+   "broker_order_id": "a2cbece5-2088-43de-bb2a-4843a289af33",
+   "client_order_id": "us-m12-2026-11-PANW-buy",
+   "currency": "USD",
+   "fees": 0.0,
+   "fill_id": "20261201145311479::51deff6b-c94a-4aa6-b289-24c462539405",
+   "kind": "fill",
+   "market": "us",
+   "price": 398.72,
+   "qty": 1,
+   "side": "buy",
+   "symbol": "PANW"
+  }
+ ],
+ "fills_seen": [
+  "20261201145307127::f4a6b270-2c11-4500-bb4f-c3e58aadf55c",
+  "20261201145307198::36a97d98-cc73-4806-9b0e-7187e1ee2733",
+  "20261201145307265::b5ef5e9e-4f07-4f36-8d4d-3b06ef3c5edf",
+  "20261201145307269::eb1c8010-77dc-40c3-89b0-10186e86526e",
+  "20261201145307293::0e9f6dde-e6d5-4397-abe1-aac803d60719",
+  "20261201145307320::267cbf90-32d3-4bb0-840f-f0e620378834",
+  "20261201145307368::4821675d-e556-4987-89a7-1501b3061ea2",
+  "20261201145307377::a3aa0721-d36e-484e-8767-fb05ec8d16bc",
+  "20261201145307455::36ba417f-d165-4fc3-8291-1ab3a4d40f09",
+  "20261201145307476::4de27521-053c-44f5-9c58-45f8cca4c491",
+  "20261201145307608::09963098-fb9a-425c-ab44-e705f1815cc0",
+  "20261201145307716::74667a56-03d1-43c4-9acc-143539715858",
+  "20261201145307823::c337c580-378e-4509-86eb-7841c8aa4a15",
+  "20261201145308060::45d2f5e7-efdd-4df3-9a3f-040fb9ea5522",
+  "20261201145308122::8575ae9f-be37-43db-ac7c-b261227e5c46",
+  "20261201145308156::ad7264b1-e94b-4d8b-944f-e15486c0e52f",
+  "20261201145308159::dad100a9-0d5e-4cce-ab7a-e26c6f993ff3",
+  "20261201145308241::eb15227a-7479-4249-8fe5-1b28a751200b",
+  "20261201145308285::b0b04c3e-2f6b-4fd6-96cb-072120918d1f",
+  "20261201145308421::6081b55e-74b6-42f2-bea6-89de7d729003",
+  "20261201145308560::38f5b349-35a5-49e9-9550-b3c771c66372",
+  "20261201145308600::0fcb632c-832d-4745-8887-e380777623c0",
+  "20261201145308689::6d44abe2-b802-4acf-a150-04b5cedd9f4a",
+  "20261201145308710::5a2b4ab5-1c57-4b50-9fdb-b60e9aa127f1",
+  "20261201145308849::8037697c-bbd3-4f0f-8ad9-bea252b5d734",
+  "20261201145308894::c25e26ca-214b-450f-b076-8eb662cc47c2",
+  "20261201145308909::7e63bcca-cbf8-428d-a5c3-ea1d7ceef822",
+  "20261201145309079::6c66387a-f3df-4a0a-97f9-6df7b13b375f",
+  "20261201145309207::bd646dad-9d6c-4fd4-97b9-d64c01bc0afc",
+  "20261201145309231::8e4c2a08-573f-4618-ad3f-31cf7c74a85d",
+  "20261201145309307::de31744b-e344-4ba1-a16d-181682e85a46",
+  "20261201145309338::fd8f56c5-3d06-4d8a-ad07-4b27162376d0",
+  "20261201145309357::7bf893fe-fbf2-4524-bf8f-2ccbd04bcffa",
+  "20261201145309394::649bc2a1-d09b-4b5e-8c77-f1b3e8ff62de",
+  "20261201145309461::677fb27b-4873-454a-968f-8585f993a8cb",
+  "20261201145309500::15e13870-b4b3-4f60-b275-170b3acd405d",
+  "20261201145309581::de0a9470-2874-46fb-92ed-09357be63829",
+  "20261201145309757::8f878089-27d1-4da1-be9d-ea0440b7cbf2",
+  "20261201145310041::3e5f7ef3-2f09-4c4b-bf81-63a1f5edefd1",
+  "20261201145310062::f3805454-8c1a-4b06-a2d4-51a20b078645",
+  "20261201145310172::b68111fc-f9b0-4238-bad2-95b37ce896c3",
+  "20261201145310213::9dcfc2a0-1dcf-4507-be0f-445172480b0b",
+  "20261201145310383::d26569bb-e4e5-4036-b439-b0c8aecb89b2",
+  "20261201145311129::b17c496d-2ccc-49bd-9b09-939ca957c595",
+  "20261201145311479::51deff6b-c94a-4aa6-b289-24c462539405"
+ ],
  "orders": {
   "us-m12-2026-11-AMD-buy": {
    "broker_order_id": "f6287f34-e442-485c-9091-072c85b477e8",
-   "filled_qty": 0,
+   "filled_qty": 11,
    "intent": {
     "client_order_id": "us-m12-2026-11-AMD-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -21,13 +698,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.718764Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:07.129083Z"
   },
   "us-m12-2026-11-APA-buy": {
    "broker_order_id": "f84a72c6-4865-40a2-bbc9-d6c6f86305d1",
-   "filled_qty": 0,
+   "filled_qty": 106,
    "intent": {
     "client_order_id": "us-m12-2026-11-APA-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -44,13 +721,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.739591Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:09.308985Z"
   },
   "us-m12-2026-11-BE-buy": {
    "broker_order_id": "3b091d8e-3e39-4587-8935-2ce99cd93d1f",
-   "filled_qty": 0,
+   "filled_qty": 25,
    "intent": {
     "client_order_id": "us-m12-2026-11-BE-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -67,13 +744,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.759939Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:07.379077Z"
   },
   "us-m12-2026-11-CRL-buy": {
    "broker_order_id": "c903ea24-b682-4c52-9dac-078c03f56267",
-   "filled_qty": 0,
+   "filled_qty": 14,
    "intent": {
     "client_order_id": "us-m12-2026-11-CRL-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -90,13 +767,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.778771Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:08.160588Z"
   },
   "us-m12-2026-11-CRWD-buy": {
    "broker_order_id": "b1c8a1e4-b0e8-4cb4-8cb8-fbf3ad4aeda8",
-   "filled_qty": 0,
+   "filled_qty": 21,
    "intent": {
     "client_order_id": "us-m12-2026-11-CRWD-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -113,13 +790,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.794513Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:10.173430Z"
   },
   "us-m12-2026-11-DELL-buy": {
    "broker_order_id": "e2d5af4e-9c02-4f86-baa2-bdec96d12ea8",
-   "filled_qty": 0,
+   "filled_qty": 15,
    "intent": {
     "client_order_id": "us-m12-2026-11-DELL-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -136,13 +813,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.812187Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:10.214950Z"
   },
   "us-m12-2026-11-HPE-buy": {
    "broker_order_id": "aad160fd-323d-44c3-8cb6-326b3639764b",
-   "filled_qty": 0,
+   "filled_qty": 111,
    "intent": {
     "client_order_id": "us-m12-2026-11-HPE-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -159,13 +836,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.840691Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:07.267133Z"
   },
   "us-m12-2026-11-LITE-buy": {
    "broker_order_id": "6d40fb16-271d-48e3-b5ca-4547481914ed",
-   "filled_qty": 0,
+   "filled_qty": 9,
    "intent": {
     "client_order_id": "us-m12-2026-11-LITE-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -182,13 +859,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.868262Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:07.824757Z"
   },
   "us-m12-2026-11-MPC-buy": {
    "broker_order_id": "eef0df28-ba8b-4467-ab25-92cf88d39593",
-   "filled_qty": 0,
+   "filled_qty": 13,
    "intent": {
     "client_order_id": "us-m12-2026-11-MPC-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -205,13 +882,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.890989Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:09.759287Z"
   },
   "us-m12-2026-11-MRNA-buy": {
    "broker_order_id": "3a993f5c-9fa2-4b83-9f22-ffbc1c02a53d",
-   "filled_qty": 0,
+   "filled_qty": 20,
    "intent": {
     "client_order_id": "us-m12-2026-11-MRNA-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -228,13 +905,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.909345Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:07.456670Z"
   },
   "us-m12-2026-11-MRVL-buy": {
    "broker_order_id": "cac455a4-2205-4076-9566-1c5730178c4f",
-   "filled_qty": 0,
+   "filled_qty": 34,
    "intent": {
     "client_order_id": "us-m12-2026-11-MRVL-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -251,13 +928,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.932297Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:10.063776Z"
   },
   "us-m12-2026-11-MU-buy": {
    "broker_order_id": "3c1f7db9-1cff-42f4-809e-f44c730d9674",
-   "filled_qty": 0,
+   "filled_qty": 7,
    "intent": {
     "client_order_id": "us-m12-2026-11-MU-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -274,13 +951,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.951523Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:08.286854Z"
   },
   "us-m12-2026-11-OKTA-buy": {
    "broker_order_id": "2e9d8152-f5bf-474a-9d27-4ae3e037ce75",
-   "filled_qty": 0,
+   "filled_qty": 23,
    "intent": {
     "client_order_id": "us-m12-2026-11-OKTA-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -297,13 +974,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.970676Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:07.270620Z"
   },
   "us-m12-2026-11-PANW-buy": {
    "broker_order_id": "a2cbece5-2088-43de-bb2a-4843a289af33",
-   "filled_qty": 0,
+   "filled_qty": 12,
    "intent": {
     "client_order_id": "us-m12-2026-11-PANW-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -320,13 +997,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:06.995494Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:11.480640Z"
   },
   "us-m12-2026-11-PSX-buy": {
    "broker_order_id": "e09d4ecd-1f60-4dd6-b4eb-81b3881a4753",
-   "filled_qty": 0,
+   "filled_qty": 20,
    "intent": {
     "client_order_id": "us-m12-2026-11-PSX-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -343,13 +1020,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:07.019795Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:11.131627Z"
   },
   "us-m12-2026-11-SNDK-buy": {
    "broker_order_id": "73a6ad86-b09b-4ad6-ba90-315c32a9baf2",
-   "filled_qty": 0,
+   "filled_qty": 55,
    "intent": {
     "client_order_id": "us-m12-2026-11-SNDK-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -366,13 +1043,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:07.051207Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:09.359027Z"
   },
   "us-m12-2026-11-STX-buy": {
    "broker_order_id": "1902f126-9ae1-4ce5-aa82-1364ad7c0d1d",
-   "filled_qty": 0,
+   "filled_qty": 8,
    "intent": {
     "client_order_id": "us-m12-2026-11-STX-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -389,13 +1066,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:07.074384Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:09.080369Z"
   },
   "us-m12-2026-11-TRGP-buy": {
    "broker_order_id": "7090d482-5312-4787-87a5-0e911667efd4",
-   "filled_qty": 0,
+   "filled_qty": 17,
    "intent": {
     "client_order_id": "us-m12-2026-11-TRGP-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -412,13 +1089,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:07.092617Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:09.501253Z"
   },
   "us-m12-2026-11-VLO-buy": {
    "broker_order_id": "d8db9c8e-050e-495a-9ea6-7e48ab0f23bf",
-   "filled_qty": 0,
+   "filled_qty": 14,
    "intent": {
     "client_order_id": "us-m12-2026-11-VLO-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -435,13 +1112,13 @@
     "time_in_force": "day"
    },
    "reason": "",
-   "reported": "accepted",
-   "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:07.109960Z"
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:09.463187Z"
   },
   "us-m12-2026-11-WDC-buy": {
    "broker_order_id": "7c0aa3a1-7a30-4eac-b9b1-09c614192031",
-   "filled_qty": 0,
+   "filled_qty": 15,
    "intent": {
     "client_order_id": "us-m12-2026-11-WDC-buy",
     "created_utc": "2026-12-01T19:53:02.268378Z",
@@ -458,9 +1135,193 @@
     "time_in_force": "day"
    },
    "reason": "",
+   "reported": "filled",
+   "status": "filled",
+   "updated_utc": "2026-12-01T19:53:08.601525Z"
+  },
+  "us-m12-2026-12-CRL-sell": {
+   "broker_order_id": "cf51d143-8260-48a3-b65c-f12ffc7f684a",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-CRL-sell",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 14,
+    "side": "sell",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "CRL",
+    "time_in_force": "day"
+   },
+   "reason": "",
    "reported": "accepted",
    "status": "accepted",
-   "updated_utc": "2026-12-01T19:53:07.127790Z"
+   "updated_utc": "2027-01-01T02:00:04.887377Z"
+  },
+  "us-m12-2026-12-FTNT-buy": {
+   "broker_order_id": "5ccf0a1d-c6c5-4a0b-83d0-614a127fe4e7",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-FTNT-buy",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 23,
+    "side": "buy",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "FTNT",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:05.580295Z"
+  },
+  "us-m12-2026-12-LITE-sell": {
+   "broker_order_id": "925774d6-2058-4196-92ba-41f0bfb1867c",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-LITE-sell",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 9,
+    "side": "sell",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "LITE",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:05.076535Z"
+  },
+  "us-m12-2026-12-MRVL-sell": {
+   "broker_order_id": "c39e70a1-dec5-4b75-a647-6d8079808dce",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-MRVL-sell",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 34,
+    "side": "sell",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "MRVL",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:05.253748Z"
+  },
+  "us-m12-2026-12-ROIV-buy": {
+   "broker_order_id": "9f9f9690-fb04-4813-aa36-b3bc4bb47a5f",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-ROIV-buy",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 119,
+    "side": "buy",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "ROIV",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:05.739932Z"
+  },
+  "us-m12-2026-12-SN-buy": {
+   "broker_order_id": "bc09ebce-5f0d-4779-be30-f60adff6eecb",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-SN-buy",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 21,
+    "side": "buy",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "SN",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:05.897136Z"
+  },
+  "us-m12-2026-12-TGT-buy": {
+   "broker_order_id": "3765aa5e-e6ae-4c04-af34-42835d5757eb",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-TGT-buy",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 32,
+    "side": "buy",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "TGT",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:06.050463Z"
+  },
+  "us-m12-2026-12-TRGP-sell": {
+   "broker_order_id": "575001c8-dd5c-4fbd-a222-8239d1e8b135",
+   "filled_qty": 0,
+   "intent": {
+    "client_order_id": "us-m12-2026-12-TRGP-sell",
+    "created_utc": "2027-01-01T01:59:45.949927Z",
+    "kind": "order_intent",
+    "limit_price": null,
+    "market": "us",
+    "order_type": "market",
+    "qty": 17,
+    "side": "sell",
+    "stop_price": null,
+    "strategy": "us-m12",
+    "strategy_version": "1",
+    "symbol": "TRGP",
+    "time_in_force": "day"
+   },
+   "reason": "",
+   "reported": "accepted",
+   "status": "accepted",
+   "updated_utc": "2027-01-01T02:00:05.425096Z"
   }
  }
 }
